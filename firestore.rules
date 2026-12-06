@@ -1,0 +1,205 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structure for
+// the dedicated Implant Journey Assistant Firebase project:
+//
+// Path: /users/{userId}/apps/implant_journey
+// Document ID: implant_journey (fixed single-document workspace per user)
+// Parent note: The app does not create a parent /users/{userId} document;
+//   authentication & identity are managed solely by Firebase Authentication
+//   (Google Sign-In and Email/Password).
+//
+// Fields (written via .set({...}, { merge: true }) on create and update):
+//   - checklists: list (required, max 100 entries)
+//       Array of checklist maps:
+//       {
+//         id: string (1..100),
+//         title: string (1..200),
+//         description?: string (0..500),
+//         custom?: bool,
+//         items: list (max 200 checklist step maps)
+//       }
+//   - protocols: list (required, max 200 entries)
+//       Array of clinical protocol maps:
+//       {
+//         id: string (1..100),
+//         title: string (1..200),
+//         category: string (1..100),
+//         lines: list (max 200 rule/step strings)
+//       }
+//   - caseLogs: list (required, max 1000 entries)
+//       Array of surgical case log maps:
+//       {
+//         id: string (1..100),
+//         date?: string (0..32),
+//         site: string (1..100),
+//         outcome: 'matched' | 'variance',
+//         diameter?: string (0..20),
+//         length?: string (0..20),
+//         density: 'D1' | 'D2' | 'D3' | 'D4',
+//         torque?: string (0..20),
+//         stage?: string (0..100),
+//         expected: string (0..5000),
+//         actual: string (0..5000),
+//         takeaway?: string (0..5000)
+//       }
+//   - caseParams: map | null (required; null or map with max 20 keys)
+//       Optional active case setup parameters:
+//       {
+//         site?: string (0..100),
+//         region?: 'post_mand' | 'ant_mand' | 'post_max' | 'ant_max',
+//         diameter?: string (1..20),
+//         length?: string (1..20),
+//         density?: 'D1' | 'D2' | 'D3' | 'D4',
+//         restoration?: 'screw' | 'cement' | 'locator' | 'hybrid'
+//       }
+//   - updatedAt: timestamp (required, must equal request.time via serverTimestamp())
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the {userId} path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that all required fields exist in the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that a value is a string within inclusive length bounds
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate that a value is a list and enforces a maximum element count
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // Validate that a timestamp matches the Firestore server timestamp
+    function isServerTimestamp(ts) {
+      return ts is timestamp && ts == request.time;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidChecklistEntry(entry) {
+      return entry is map &&
+        entry.keys().hasAll(['id', 'title', 'items']) &&
+        entry.keys().hasOnly(['id', 'title', 'description', 'custom', 'items']) &&
+        isValidString(entry.id, 1, 100) &&
+        isValidString(entry.title, 1, 200) &&
+        (!('description' in entry) || isValidString(entry.description, 0, 500)) &&
+        (!('custom' in entry) || entry.custom is bool) &&
+        isValidList(entry.items, 200);
+    }
+
+    function isValidProtocolEntry(entry) {
+      return entry is map &&
+        entry.keys().hasAll(['id', 'title', 'category', 'lines']) &&
+        entry.keys().hasOnly(['id', 'title', 'category', 'lines']) &&
+        isValidString(entry.id, 1, 100) &&
+        isValidString(entry.title, 1, 200) &&
+        isValidString(entry.category, 1, 100) &&
+        isValidList(entry.lines, 200);
+    }
+
+    function isValidCaseLogEntry(entry) {
+      return entry is map &&
+        entry.keys().hasAll(['id', 'site', 'outcome', 'density', 'expected', 'actual']) &&
+        entry.keys().hasOnly([
+          'id', 'date', 'site', 'outcome', 'diameter', 'length',
+          'density', 'torque', 'stage', 'expected', 'actual', 'takeaway'
+        ]) &&
+        isValidString(entry.id, 1, 100) &&
+        (!('date' in entry) || isValidString(entry.date, 0, 32)) &&
+        isValidString(entry.site, 1, 100) &&
+        entry.outcome in ['matched', 'variance'] &&
+        (!('diameter' in entry) || isValidString(entry.diameter, 0, 20)) &&
+        (!('length' in entry) || isValidString(entry.length, 0, 20)) &&
+        entry.density in ['D1', 'D2', 'D3', 'D4'] &&
+        (!('torque' in entry) || isValidString(entry.torque, 0, 20)) &&
+        (!('stage' in entry) || isValidString(entry.stage, 0, 100)) &&
+        isValidString(entry.expected, 0, 5000) &&
+        isValidString(entry.actual, 0, 5000) &&
+        (!('takeaway' in entry) || isValidString(entry.takeaway, 0, 5000));
+    }
+
+    function isValidCaseParams(params) {
+      return params == null || (
+        params is map &&
+        params.keys().size() <= 20 &&
+        params.keys().hasOnly(['site', 'region', 'diameter', 'length', 'density', 'restoration']) &&
+        (!('site' in params) || isValidString(params.site, 0, 100)) &&
+        (!('region' in params) || params.region in ['post_mand', 'ant_mand', 'post_max', 'ant_max']) &&
+        (!('diameter' in params) || isValidString(params.diameter, 1, 20)) &&
+        (!('length' in params) || isValidString(params.length, 1, 20)) &&
+        (!('density' in params) || params.density in ['D1', 'D2', 'D3', 'D4']) &&
+        (!('restoration' in params) || params.restoration in ['screw', 'cement', 'locator', 'hybrid'])
+      );
+    }
+
+    function isValidImplantJourneyDoc(data) {
+      return hasOnlyAllowedFields(['checklists', 'protocols', 'caseLogs', 'caseParams', 'updatedAt']) &&
+        hasRequiredFields(['checklists', 'protocols', 'caseLogs', 'caseParams', 'updatedAt']) &&
+        isValidList(data.checklists, 100) &&
+        (data.checklists.size() == 0 || (
+          isValidChecklistEntry(data.checklists[0]) &&
+          isValidChecklistEntry(data.checklists[data.checklists.size() - 1])
+        )) &&
+        isValidList(data.protocols, 200) &&
+        (data.protocols.size() == 0 || (
+          isValidProtocolEntry(data.protocols[0]) &&
+          isValidProtocolEntry(data.protocols[data.protocols.size() - 1])
+        )) &&
+        isValidList(data.caseLogs, 1000) &&
+        (data.caseLogs.size() == 0 || (
+          isValidCaseLogEntry(data.caseLogs[0]) &&
+          isValidCaseLogEntry(data.caseLogs[data.caseLogs.size() - 1])
+        )) &&
+        isValidCaseParams(data.caseParams) &&
+        isServerTimestamp(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Single per-user workspace document for Implant Journey Assistant
+    match /users/{userId}/apps/implant_journey {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidImplantJourneyDoc(request.resource.data);
+      allow update: if isOwner(userId) && isValidImplantJourneyDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // Explicitly deny all other documents and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,3014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Implant Journey Assistant — Protocols & Checklists</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-slate-50 text-slate-900">
+
+  <!-- Top Header -->
+  <header class="no-print shrink-0 bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+        <i data-lucide="shield-check" class="w-5 h-5"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-semibold text-slate-900 truncate">Implant Journey Assistant</h1>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
+            Clinical Protocol & Checklist Studio
+          </span>
+        </div>
+        <p id="header-case-summary" class="text-xs text-slate-500 truncate">
+          No active case parameters — click "Case Setup" to customize drill & safety calculations
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="btn-firebase-auth" type="button" title="Sync checklists, protocols & case logs via Firebase"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">
+        <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+        <span id="firebase-status-label" class="hidden md:inline">Cloud Sync</span>
+      </button>
+      <button id="btn-asa-calc" type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition">
+        <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">ASA Calculator</span>
+      </button>
+      <button id="btn-case-setup" type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Case Setup</span>
+      </button>
+      <button id="btn-export-md" type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Copy Markdown</span>
+      </button>
+      <button id="btn-restore-defaults" type="button" title="Restore default protocols and checklists"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile / Tablet View Switcher -->
+  <div class="no-print lg:hidden shrink-0 bg-white border-b border-slate-200 px-3 py-2 flex gap-2">
+    <button id="mobile-tab-chat" type="button"
+      class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-teal-600 text-white transition">
+      <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+      Protocol Chatbot
+    </button>
+    <button id="mobile-tab-workspace" type="button"
+      class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-slate-100 text-slate-700 transition">
+      <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+      Checklists, Protocols & Log
+    </button>
+  </div>
+
+  <!-- Main Two-Column Workspace -->
+  <main class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT: Interactive Implant Protocol Chatbot -->
+    <section id="panel-chat" class="flex-1 lg:w-1/2 lg:max-w-[54%] flex flex-col min-h-0 border-r border-slate-200 bg-white">
+      <!-- Quick Prompt Chips -->
+      <div class="no-print shrink-0 px-4 py-2.5 border-b border-slate-100 bg-slate-50/70">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Quick Clinical Prompts</span>
+          <button id="btn-clear-chat" type="button" class="text-[11px] text-slate-500 hover:text-slate-800 font-medium">
+            Clear Chat
+          </button>
+        </div>
+        <div id="quick-chips" class="flex flex-wrap gap-1.5">
+          <button type="button" data-prompt="Walk me through the Pre-Op & CBCT Evaluation checklist"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            Pre-Op & CBCT
+          </button>
+          <button type="button" data-prompt="NobelParallel CC TiUltra drilling protocol, platforms, and torque limits"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-teal-50 border border-teal-200 hover:border-teal-400 hover:bg-teal-100 text-teal-800 transition">
+            NobelParallel TiUltra
+          </button>
+          <button type="button" data-prompt="Explain PADS surgical principles and bone density drilling protocol"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            PADS & Drilling
+          </button>
+          <button type="button" data-prompt="1-Stage Healing Abutment vs 2-Stage Cover Screw decision criteria"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            1-Stage vs 2-Stage
+          </button>
+          <button type="button" data-prompt="Open ASA Calculator or type medical history (e.g. ASA for smoker with HbA1c 8.4)"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 border border-rose-200 hover:border-rose-400 hover:bg-rose-100 text-rose-800 transition">
+            ASA Calculator
+          </button>
+          <button type="button" data-prompt="Show unified Medical Risk, Red Flags, and Implant Failure Factors checklist"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-rose-400 hover:bg-rose-50 text-slate-700 transition">
+            Red Flags & Failure Risks
+          </button>
+          <button type="button" data-prompt="Show pre-op medication lists and preventive antibiotic protocols"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            Pre-Op Meds
+          </button>
+          <button type="button" data-prompt="Show post-op patient instructions and recovery protocol"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            Post-Op Instructions
+          </button>
+          <button type="button" data-prompt="Restorative space, torque values, and crown delivery protocol"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            Restorative & Torque
+          </button>
+          <button type="button" data-prompt="Show implant and grafting CDT billing codes"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            CDT Codes
+          </button>
+          <button type="button" data-prompt="Calculate drill protocol for my active case"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-teal-50 border border-teal-200 hover:bg-teal-100 text-teal-800 transition">
+            Calculate Case Drills
+          </button>
+          <button type="button" data-prompt="Open Case Log form"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 border border-amber-200 hover:border-amber-400 hover:bg-amber-100 text-amber-900 transition">
+            + Log Case
+          </button>
+          <button type="button" data-prompt="Analyze patterns in my case log (expected vs what happened)"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            Case Log Patterns
+          </button>
+          <button type="button" data-prompt="Where does all this info come from? Show source documents and pages"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 border border-slate-300 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            Sources &amp; Citations
+          </button>
+        </div>
+      </div>
+
+      <!-- Chat Messages -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto thin-scroll p-4 space-y-4">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Chat Input Bar -->
+      <form id="chat-form" class="no-print shrink-0 p-3 border-t border-slate-200 bg-white">
+        <div class="flex items-end gap-2">
+          <div class="flex-1 relative">
+            <textarea id="chat-input" rows="1"
+              placeholder="Ask about CBCT numbers, PADS, drilling, 1-stage vs 2-stage, or say 'Create checklist for...' "
+              class="w-full resize-none rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition max-h-32"></textarea>
+          </div>
+          <button type="submit"
+            class="shrink-0 h-10 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium inline-flex items-center gap-1.5 shadow-sm transition">
+            <span>Send</span>
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p class="mt-1.5 text-[11px] text-slate-400">
+          Tip: Click <strong>+ Add Steps to Checklist</strong> or <strong>+ Save as Protocol</strong> on any reply to build your personal playbook.
+        </p>
+      </form>
+    </section>
+
+    <!-- RIGHT: Protocols & Checklists Studio -->
+    <section id="panel-workspace" class="hidden lg:flex flex-1 lg:w-1/2 flex-col min-h-0 bg-slate-50">
+      <!-- Workspace Sub-Tabs -->
+      <div class="no-print shrink-0 bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <button id="ws-tab-checklists" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="check-square" class="w-3.5 h-3.5 text-teal-600"></i>
+            Checklists
+            <span id="badge-checklist-count" class="px-1.5 py-0.2 rounded-full text-[10px] bg-teal-50 text-teal-700">4</span>
+          </button>
+          <button id="ws-tab-protocols" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            <i data-lucide="book-open" class="w-3.5 h-3.5 text-slate-500"></i>
+            Protocols
+            <span id="badge-protocol-count" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-700">6</span>
+          </button>
+          <button id="ws-tab-caselog" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            <i data-lucide="clipboard-pen" class="w-3.5 h-3.5 text-slate-500"></i>
+            Case Log
+            <span id="badge-caselog-count" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-700">0</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="btn-new-checklist" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>New Checklist</span>
+          </button>
+          <button id="btn-new-protocol" type="button"
+            class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>New Protocol</span>
+          </button>
+          <button id="btn-new-caselog" type="button"
+            class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Log Case</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Checklists View -->
+      <div id="view-checklists" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+        <!-- Phase Pills -->
+        <div id="checklist-tabs" class="no-print shrink-0 px-4 py-2.5 bg-white border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto thin-scroll">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Active Checklist Header & Progress -->
+        <div class="shrink-0 px-4 py-3 bg-white border-b border-slate-200">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="min-w-0">
+              <h2 id="active-checklist-title" class="text-sm font-semibold text-slate-900 truncate"></h2>
+              <p id="active-checklist-desc" class="text-xs text-slate-500 truncate"></p>
+            </div>
+            <div class="no-print flex items-center gap-1.5 shrink-0">
+              <button id="btn-reset-checks" type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Reset Checks
+              </button>
+              <button id="btn-delete-checklist" type="button" title="Delete custom checklist"
+                class="hidden p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="checklist-progress-bar" class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <span id="checklist-progress-text" class="text-xs font-semibold text-slate-700 tabular-nums shrink-0">0 / 0 (0%)</span>
+          </div>
+        </div>
+
+        <!-- Checklist Items -->
+        <div id="checklist-items" class="flex-1 overflow-y-auto thin-scroll p-4 space-y-2">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Add Checklist Item Form -->
+        <form id="add-item-form" class="no-print shrink-0 p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+          <input id="new-item-input" type="text" placeholder="Add a step to this checklist..."
+            class="flex-1 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 px-3 py-2 text-sm outline-none transition" />
+          <button type="submit"
+            class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Add Step
+          </button>
+        </form>
+      </div>
+
+      <!-- Protocols View -->
+      <div id="view-protocols" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="no-print shrink-0 px-4 py-2.5 bg-white border-b border-slate-200 flex items-center gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="protocol-search" type="text" placeholder="Filter protocols (e.g. PADS, MRONJ, torque, D6010)..."
+              class="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 text-xs outline-none transition" />
+          </div>
+        </div>
+        <div id="protocols-list" class="flex-1 overflow-y-auto thin-scroll p-4 space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Case Log & Reflections View -->
+      <div id="view-caselog" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+        <!-- Pattern Summary & Filter Bar -->
+        <div class="no-print shrink-0 px-4 py-3 bg-white border-b border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div id="caselog-stats" class="text-xs text-slate-600 font-medium">
+              0 cases logged
+            </div>
+            <button id="btn-analyze-patterns" type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Analyze Patterns in Chat</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="caselog-search" type="text" placeholder="Search site, implant, expected vs happened, or takeaway..."
+                class="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 text-xs outline-none transition" />
+            </div>
+            <select id="caselog-filter" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 outline-none focus:border-teal-500">
+              <option value="all">All Cases</option>
+              <option value="variance">Variances / Lessons Only</option>
+              <option value="matched">Matched Expected</option>
+            </select>
+          </div>
+        </div>
+        <div id="caselog-list" class="flex-1 overflow-y-auto thin-scroll p-4 space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Case Setup Calculator -->
+  <div id="modal-case" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-semibold text-slate-900">Active Case Parameters</h3>
+        <button type="button" class="close-modal p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-case-setup" class="p-5 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Tooth / Site #</label>
+            <input id="case-site" type="text" placeholder="e.g. #19 or #12"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Arch / Region</label>
+            <select id="case-region" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
+              <option value="post_mand">Posterior Mandible</option>
+              <option value="ant_mand">Anterior Mandible</option>
+              <option value="post_max">Posterior Maxilla</option>
+              <option value="ant_max">Anterior Maxilla</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">NobelParallel TiUltra Ø</label>
+            <select id="case-diameter" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
+              <option value="3.75">NP Ø 3.75 mm</option>
+              <option value="4.3" selected>RP Ø 4.3 mm</option>
+              <option value="5.0">RP Ø 5.0 mm</option>
+              <option value="5.5">WP Ø 5.5 mm</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Implant Length (mm)</label>
+            <select id="case-length" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
+              <option value="7.0">7.0 mm</option>
+              <option value="8.5">8.5 mm</option>
+              <option value="10.0" selected>10.0 mm</option>
+              <option value="11.5">11.5 mm</option>
+              <option value="13.0">13.0 mm</option>
+              <option value="15.0">15.0 mm</option>
+              <option value="18.0">18.0 mm</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Bone Density</label>
+            <select id="case-density" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
+              <option value="D1">D1 (Hard / Cortical)</option>
+              <option value="D2" selected>D2 (Medium-Dense)</option>
+              <option value="D3">D3 (Medium-Spongy)</option>
+              <option value="D4">D4 (Soft / Sparse)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Restoration Type</label>
+            <select id="case-restoration" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
+              <option value="screw">Screw-Retained Crown</option>
+              <option value="cement">Cement-Retained Crown</option>
+              <option value="locator">Locator Overdenture</option>
+              <option value="hybrid">Full-Arch Hybrid</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" class="close-modal px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white">
+            Save & Calculate in Chat
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: New Checklist -->
+  <div id="modal-checklist" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-semibold text-slate-900">Create Custom Checklist</h3>
+        <button type="button" class="close-modal p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-new-checklist" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Checklist Title</label>
+          <input id="new-cl-title" type="text" required placeholder="e.g. Immediate Anterior Implant Checklist"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Description</label>
+          <input id="new-cl-desc" type="text" placeholder="e.g. Esthetic zone immediate placement & provisionalization"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Initial Steps (one per line)</label>
+          <textarea id="new-cl-steps" rows="4" placeholder="Verify CBCT buccal plate thickness&#10;Confirm primary stability ≥35 Ncm&#10;Place screw-retained provisional out of occlusion"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" class="close-modal px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white">Create Checklist</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: New / Edit Protocol -->
+  <div id="modal-protocol" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-protocol-title" class="text-base font-semibold text-slate-900">New Clinical Protocol</h3>
+        <button type="button" class="close-modal p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-protocol" class="p-5 space-y-4">
+        <input id="proto-edit-id" type="hidden" value="" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Protocol Title</label>
+            <input id="proto-title" type="text" required placeholder="e.g. Sinus Elevation Protocol"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Category</label>
+            <select id="proto-category" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
+              <option value="Pre-Op & Risk">Pre-Op & Risk</option>
+              <option value="Surgical">Surgical</option>
+              <option value="Post-Op">Post-Op</option>
+              <option value="Restorative">Restorative</option>
+              <option value="Billing & Admin">Billing & Admin</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Protocol Rules & Steps (one per line)</label>
+          <textarea id="proto-lines" rows="6" required placeholder="Enter key clinical parameters, thresholds, or steps..."
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" class="close-modal px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white">Save Protocol</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ASA & Red Flag Calculator -->
+  <div id="modal-asa" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-semibold text-slate-900">ASA & Red Flag Calculator</h3>
+          <p class="text-xs text-slate-500">Computes ASA Physical Status (I–IV) & Rasner Doctor Review triggers</p>
+        </div>
+        <button type="button" class="close-modal p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <!-- Pinned Live ASA Result Banner -->
+      <div class="px-5 pt-3 pb-2 shrink-0 bg-white border-b border-slate-100">
+        <div id="asa-live-banner" class="p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900">
+          <div class="flex items-center justify-between gap-2">
+            <span id="asa-live-grade" class="text-sm font-bold">ASA I — Normal Healthy Patient</span>
+            <span id="asa-live-review" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/80 shrink-0">Standard Protocol</span>
+          </div>
+          <p id="asa-live-reasons" class="text-xs mt-1 opacity-90">No systemic disease or red flags selected.</p>
+        </div>
+      </div>
+      <form id="form-asa-calc" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <div class="p-5 space-y-3.5 overflow-y-auto thin-scroll flex-1">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Additional Medical History / Medications (optional)</label>
+            <input id="asa-notes" type="text" placeholder="e.g. controlled HTN, Eliquis, metformin, asthma, pen allergy..."
+              class="asa-input w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-teal-500 bg-white" />
+          </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Tobacco / Nicotine</label>
+            <select id="asa-smoking" class="asa-input w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-teal-500 bg-white">
+              <option value="none">Non-smoker</option>
+              <option value="smoker">Current smoker / vaping / &gt;10/day (ASA II + Doctor Review)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Diabetes / HbA1c</label>
+            <select id="asa-diabetes" class="asa-input w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-teal-500 bg-white">
+              <option value="none">No Diabetes</option>
+              <option value="controlled">Controlled DM (HbA1c ≤ 7.5%) — ASA II</option>
+              <option value="uncontrolled">Poorly Controlled / Unknown DM (HbA1c &gt; 7.5–8.0%) — ASA III + Review</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Cardiovascular / BP (3-mo cutoff)</label>
+            <select id="asa-cardio" class="asa-input w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-teal-500 bg-white">
+              <option value="none">Normal BP / No Cardio Disease</option>
+              <option value="asa2">Prehypertension / Well-Controlled HTN — ASA II</option>
+              <option value="asa3">Angina / TIA / MI / CVA / Stents (&gt;3 mo) / CHF / Pacemaker — ASA III</option>
+              <option value="asa4">Unstable Angina / MI / CVA / Stents (&lt;3 mo) / Severe CHF / Uncontrolled HTN — ASA IV</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Respiratory / Systemic / BMI</label>
+            <select id="asa-systemic" class="asa-input w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-teal-500 bg-white">
+              <option value="none">None / Normal BMI</option>
+              <option value="asa2">Controlled Asthma / Thyroid / Epilepsy / Active Allergies / BMI 30–39 — ASA II</option>
+              <option value="asa3">Slight COPD / ESRD on Regular Dialysis / Active Hepatitis / BMI ≥ 40 — ASA III</option>
+              <option value="asa4">Mod–Severe COPD / ESRD Not on Dialysis / Uncontrolled Epilepsy or Thyroid / Sepsis — ASA IV</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Functional Capacity (1 Flight of Stairs / 2 Level Blocks)</label>
+            <select id="asa-capacity" class="asa-input w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-teal-500 bg-white">
+              <option value="asa1">No distress (ASA I)</option>
+              <option value="asa2">Must stop AFTER completion due to distress (ASA II)</option>
+              <option value="asa3">Must stop EN ROUTE due to distress / functional limitation (ASA III)</option>
+              <option value="asa4">Unable to walk 1 flight / distress even at rest (ASA IV)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Anti-Resorptive / Immunosuppressive Meds</label>
+          <select id="asa-meds" class="asa-input w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-teal-500 bg-white">
+            <option value="none">None</option>
+            <option value="oral_bp">Oral Bisphosphonates (Fosamax / Alendronate, Boniva) — ASA II</option>
+            <option value="iv_prolia">Prolia, Reclast, IV Bisphosphonates, or Oncology Chemo — Doctor Review</option>
+            <option value="steroid_mtx">Immunosuppressive (Steroids, Methotrexate, Biologics, Transplant) — Review</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Additional Rasner Red Flag Triggers</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-bruxism" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>Severe bruxism / clenching</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-prev-fail" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>Previous implant failure</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-perio" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>Active periodontal disease</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-uncertain" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>Uncertainty on suitability</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-pcn" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>Penicillin allergy (3.1x failure)</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-ssri" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>SSRI use (10.6% non-integration)</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-anticoag" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>DOACs / dual blood thinners</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-radiation" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>Head/neck radiation (&gt;50–60 Gy)</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-compliance" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>Poor follow-through / compliance</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-anxiety" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>Extreme dental anxiety (ASA II+)</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-pregnant" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>Pregnant (-P modifier)</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input id="asa-emergency" type="checkbox" class="asa-input rounded border-slate-300 text-teal-600" />
+              <span>Emergency procedure (-E modifier)</span>
+            </label>
+          </div>
+        </div>
+
+        </div>
+        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+          <button id="btn-asa-reset" type="button" class="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200">Reset</button>
+          <div class="flex items-center gap-2">
+            <button type="button" class="close-modal px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs">Calculate &amp; Post ASA</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Log / Edit Surgical Case -->
+  <div id="modal-caselog" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="modal-caselog-title" class="text-base font-semibold text-slate-900">Log Surgical Case</h3>
+          <p class="text-xs text-slate-500">Track expected vs. actual findings to fine-tune your protocols</p>
+        </div>
+        <button type="button" class="close-modal p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-caselog" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <input id="cl-edit-id" type="hidden" value="" />
+        <div class="p-5 space-y-3 overflow-y-auto thin-scroll flex-1">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Date</label>
+              <input id="cl-date" type="date" required
+                class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Site / Tooth #</label>
+              <input id="cl-site" type="text" required placeholder="e.g. #19"
+                class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Outcome</label>
+              <select id="cl-outcome" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                <option value="matched">Matched Expected</option>
+                <option value="variance">Variance / Lesson</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Diameter (mm)</label>
+              <select id="cl-diameter" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                <option value="3.75">NP 3.75</option>
+                <option value="4.3" selected>RP 4.3</option>
+                <option value="5.0">RP 5.0</option>
+                <option value="5.5">WP 5.5</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Length (mm)</label>
+              <select id="cl-length" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                <option value="7.0">7.0</option>
+                <option value="8.5">8.5</option>
+                <option value="10.0" selected>10.0</option>
+                <option value="11.5">11.5</option>
+                <option value="13.0">13.0</option>
+                <option value="15.0">15.0</option>
+                <option value="18.0">18.0</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Density (D1–D4)</label>
+              <select id="cl-density" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                <option value="D1">D1</option>
+                <option value="D2" selected>D2</option>
+                <option value="D3">D3</option>
+                <option value="D4">D4</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Torque (Ncm)</label>
+              <input id="cl-torque" type="number" min="0" max="80" placeholder="35"
+                class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Stage / Closure</label>
+            <select id="cl-stage" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+              <option value="1-Stage (Healing Abutment)">1-Stage (Healing Abutment)</option>
+              <option value="2-Stage (Cover Screw)">2-Stage (Cover Screw)</option>
+              <option value="Immediate Provisional">Immediate Provisional</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">What I Expected (Pre-Op Plan)</label>
+            <textarea id="cl-expected" rows="2" required placeholder="e.g. Expected D2 bone, 35–40 Ncm with 2-3-5-C sequence, 1-stage healing abutment..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-teal-500"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">What Actually Happened (Intra-Op / Post-Op)</label>
+            <textarea id="cl-actual" rows="2" required placeholder="e.g. Bone felt softer (D3/D4) than CBCT HU; only hit 25 Ncm so switched to cover screw..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-teal-500"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Protocol Fine-Tune / Takeaway (optional)</label>
+            <textarea id="cl-takeaway" rows="2" placeholder="e.g. In posterior maxilla with <400 HU, skip #5 drill and undersize to boost primary stability..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-teal-500"></textarea>
+          </div>
+        </div>
+        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+          <button type="button" class="close-modal px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs">Save Case Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Cloud Sync & Sign In (Google or Email) -->
+  <div id="modal-auth" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold text-slate-900">Cloud Sync &amp; Account</h3>
+          <p class="text-xs text-slate-500">Sync checklists, protocols, and surgical case logs across devices</p>
+        </div>
+        <button type="button" class="close-modal p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="auth-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs leading-relaxed"></div>
+        <div id="auth-info" class="hidden p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs leading-relaxed"></div>
+
+        <!-- Signed Out View -->
+        <div id="auth-view-signed-out" class="space-y-4">
+          <button id="btn-auth-google" type="button"
+            class="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-medium flex items-center justify-center gap-2.5 shadow-xs transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
+          <div class="relative flex items-center">
+            <div class="flex-1 border-t border-slate-200"></div>
+            <span class="px-3 text-[11px] font-medium uppercase tracking-wider text-slate-400">or with email</span>
+            <div class="flex-1 border-t border-slate-200"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+            <button id="auth-tab-signin" type="button"
+              class="py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition">
+              Sign In
+            </button>
+            <button id="auth-tab-signup" type="button"
+              class="py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+              Create Account
+            </button>
+          </div>
+
+          <form id="form-email-auth" class="space-y-3">
+            <div id="auth-name-field" class="hidden">
+              <label for="auth-name" class="block text-xs font-medium text-slate-700 mb-1">Full Name (optional)</label>
+              <input id="auth-name" type="text" autocomplete="name" placeholder="Dr. Jane Smith"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20" />
+            </div>
+            <div>
+              <label for="auth-email" class="block text-xs font-medium text-slate-700 mb-1">Email Address</label>
+              <input id="auth-email" type="email" required autocomplete="email" placeholder="you@practice.com"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="auth-password" class="block text-xs font-medium text-slate-700">Password</label>
+                <button id="btn-auth-reset" type="button" class="text-[11px] font-medium text-teal-700 hover:text-teal-900">
+                  Forgot password?
+                </button>
+              </div>
+              <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20" />
+            </div>
+            <button id="btn-auth-email-submit" type="submit"
+              class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-xs transition">
+              Sign In with Email
+            </button>
+          </form>
+        </div>
+
+        <!-- Signed In View -->
+        <div id="auth-view-signed-in" class="hidden space-y-4">
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-900">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                <span id="auth-sync-state">Connected to Firebase Cloud Sync</span>
+              </span>
+              <span id="auth-provider-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white text-emerald-800 border border-emerald-200">
+                Google
+              </span>
+            </div>
+            <p id="auth-user-name" class="text-sm font-semibold text-slate-900"></p>
+            <p id="auth-user-email" class="text-xs text-slate-600"></p>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button id="btn-auth-sync-now" type="button"
+              class="flex-1 py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition">
+              Sync Now
+            </button>
+            <button id="btn-auth-signout" type="button"
+              class="flex-1 py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-700 text-xs font-semibold transition">
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-400"></i>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'lyle_implant_journey_v11';
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAiKrj8tb2h7l7tBlUiSEaOYPFfuquGekA",
+      authDomain: "implant-journey.firebaseapp.com",
+      projectId: "implant-journey",
+      storageBucket: "implant-journey.firebasestorage.app",
+      messagingSenderId: "570753194598",
+      appId: "1:570753194598:web:a43b5457fef2ef41222ba7",
+      measurementId: "G-PZHFK6CJ62"
+    };
+    const isFirebaseConfigured = Boolean(
+      FIREBASE_CONFIG.apiKey &&
+      !FIREBASE_CONFIG.apiKey.startsWith('YOUR_') &&
+      FIREBASE_CONFIG.projectId &&
+      !FIREBASE_CONFIG.projectId.startsWith('YOUR_')
+    );
+    let fbAuth = null;
+    let fbDb = null;
+    let currentUser = null;
+    let unsubFirestore = null;
+    let suppressRemoteSave = false;
+
+    const DEFAULT_CHECKLISTS = [
+      {
+        id: 'redflags',
+        title: 'Medical, Red Flags & Failure Risks',
+        description: 'Combined ASA, Rasner Red Flag Doctor Review triggers, and implant failure risk factors',
+        custom: false,
+        items: [
+          { id: 'rf1', text: 'ASA Classification: Assign ASA I, II, or III+ (ASA III or greater → Doctor Review Required)', done: false },
+          { id: 'rf2', text: 'Anticoagulants & Meds Copy: Get full med list; screen blood thinners (DOACs, dual therapy, complex history → plan modification)', done: false },
+          { id: 'rf3', text: 'Glycemic Control: Ask diabetes & last HbA1c (Red flag: >7.5–8.0 or unknown/uncontrolled; FPG ≥126, HbA1c ≥6.5%)', done: false },
+          { id: 'rf4', text: 'Tobacco / Nicotine: Ask smoking or vaping & amount/day (Red flag: active heavy use >10/day or vaping habit → Doctor Review)', done: false },
+          { id: 'rf5', text: 'Bone-Modifying Meds & ORN Radiation: Screen Fosamax, Boniva, Reclast, Prolia, IV chemo/oncology (Red flag: IV BP / denosumab / oncology) & head/neck radiation (>50–60 Gy → ORN risk, wait ≥12 mo)', done: false },
+          { id: 'rf6', text: 'Immune Status & Failure Risks: Screen steroids, Methotrexate, biologics, chemo, transplant meds; flag Penicillin allergy (3.1x failure, 10x immediate), SSRIs (10.6% non-integration), & Vitamin D (40–60 ng/mL)', done: false },
+          { id: 'rf7', text: 'Active Oral Infection & Perio History: Check swelling/drainage/untreated infection (must control first) & uncontrolled gum disease (→ higher implant failure)', done: false },
+          { id: 'rf8', text: 'Bruxism, Occlusion & Failure History: Check clenching/grinding & worn teeth (especially immediate load/full arch), opposing dentition, posterior occlusion, & previous implant failure', done: false },
+          { id: 'rf9', text: 'Compliance & Patient Understanding: Confirm ability to return for multiple visits/maintenance (huge real-world red flag), plus live program, restorative treatment required, & no guaranteed immediate load', done: false }
+        ]
+      },
+      {
+        id: 'preop',
+        title: 'CBCT & Space Eval',
+        description: 'CBCT anatomical safety zones, bone volume, and restorative space check',
+        custom: false,
+        items: [
+          { id: 'pre3', text: 'Verify CBCT bone height: ≥8 mm general, ≥10 mm in posterior mandible (keep ≥2 mm safety zone above IAN)', done: false },
+          { id: 'pre4', text: 'Check mental nerve & anterior loop on CBCT: start drilling ≥7–8 mm anterior to mental foramen', done: false },
+          { id: 'pre5', text: 'Inspect CBCT for mandibular lingual/submandibular concavities or hourglass configuration', done: false },
+          { id: 'pre6', text: 'Verify mesio-distal space ≥7 mm (6 mm max lateral / mand incisors) & bucco-lingual width ≥7 mm (≥1.8–2.0 mm circumferential bone)', done: false },
+          { id: 'pre7', text: 'Confirm interocclusal restorative space: ≥5 mm screw-retained, ≥8 mm cement-retained, 10–12 mm overdenture, 12–15 mm hybrid', done: false },
+          { id: 'pre8', text: 'Rescue Implant Planning: Choose primary implant size that allows a rescue implant — either same diameter / next longer length (verify apical nerve/sinus clearance) OR same length / next wider diameter (verify ≥1.8–2.0 mm circumferential bone)', done: false },
+          { id: 'pre9', text: 'Review signed informed consent, surgical guide fit (if guided), and confirm both primary & rescue implants are on hand', done: false }
+        ]
+      },
+      {
+        id: 'surgical',
+        title: 'Surgical Day (PADS)',
+        description: 'Operatory setup, flap, PADS positioning, drilling, and 1-stage vs 2-stage decision',
+        custom: false,
+        items: [
+          { id: 'sur1', text: 'Place throat pack / C-Sponge before handling small drivers, cover screws, or healing abutments', done: false },
+          { id: 'sur2', text: 'Raise full-thickness flap to visualize buccal/lingual bone housing, undercuts, and depth (flapless only if guided + abundant KT)', done: false },
+          { id: 'sur3', text: 'P (Position): Start in middle bucco-lingually (slightly lingual), align with central groove of adjacent teeth; ≥1.5 mm from tooth, ≥3 mm from implant', done: false },
+          { id: 'sur4', text: 'A (Angulation): 90° to bone / perpendicular to occlusal plane ("split the uprights"); verify with guide pin + intraoperative PA X-ray', done: false },
+          { id: 'sur5', text: 'Drill with copious sterile saline irrigation & sharp drills (avoid overheating >47°C for 1 min)', done: false },
+          { id: 'sur6', text: 'Drill true to planned length with Ø 2.0 mm twist drill (drill markings are true measurement; NobelParallel implants are 0.5 mm shorter than stated length — allows equacrestal to 0.5–1 mm subcrestal placement), then place guide pin / direction indicator and take PA radiograph', done: false },
+          { id: 'sur7', text: 'Follow NobelParallel CC TiUltra drill sequence by bone density: Precision Drill → Ø 2.0 mm Twist Drill → Twist Step Drills → Cortical Drill (mandatory in D1/D2–D3 medium/dense bone) → Screw Tap (mandatory in D1 dense bone)', done: false },
+          { id: 'sur8', text: 'D (Depth): Place crestal or 0.5–1 mm subcrestal (aim for 3 mm soft tissue thickness) and STOP at desired depth', done: false },
+          { id: 'sur9', text: 'S (Stability): Measure NobelParallel insertion torque (target 35–45 Ncm; DO NOT sink deeper to chase torque; NEVER exceed 45 Ncm)', done: false },
+          { id: 'sur10', text: 'Select Healing Abutment (≥35 Ncm + good KT/OH/compliance) OR Cover Screw (<20 Ncm, membrane used, or removable prosthesis pressure)', done: false },
+          { id: 'sur11', text: 'Take final Post-Op CBCT or PA radiograph to verify placement & anatomical clearance, and achieve tension-free primary closure', done: false }
+        ]
+      },
+      {
+        id: 'preop_meds',
+        title: 'Pre-Op Medications',
+        description: 'Spanish Consensus 2022 preventive antibiotics, Peridex, steroids, and anticoagulant plan',
+        custom: false,
+        items: [
+          { id: 'pm1', text: 'Check Penicillin Allergy: Avoid Clindamycin in general (elevated implant failure risk)', done: false },
+          { id: 'pm2', text: 'Simple Implant or Bone Regeneration: Amoxicillin 2–3 g 1 hr prior (PCN allergic: Azithromycin 500 mg 1 hr prior)', done: false },
+          { id: 'pm3', text: 'Immediate Implant: Amoxicillin 2–3 g 1 hr prior + Amoxicillin 875 mg BID × 5–7 days (PCN allergic: Azithromycin 500 mg 1 hr prior + 250 mg QD × 5–7 days)', done: false },
+          { id: 'pm4', text: 'Sinus Lift (Transcrestal or Lateral): Augmentin 875 mg BID 1 day prior + 7 days post-op (PCN allergic: Ciprofloxacin 500 mg BID 1 day prior + 7 days post-op)', done: false },
+          { id: 'pm5', text: 'Prosthetic Phase: No preventive antibiotic treatment required', done: false },
+          { id: 'pm6', text: 'Pre-Surgical Prep: Rinse with Peridex prior to surgery, record baseline vitals, and verify signed consents', done: false },
+          { id: 'pm7', text: 'Steroid & Anticoagulant Check: Consider post-op steroid for Triangular/Trapezoidal flaps; verify DOAC 12–24 hr holiday (24–36 hr severe graft) or INR < 2.5–3.0', done: false }
+        ]
+      },
+      {
+        id: 'postop',
+        title: 'Post-Op Patient Instructions',
+        description: 'Patient home care, alcohol-free rinse, 1-week infection rule, and 2-week suture removal',
+        custom: false,
+        items: [
+          { id: 'po1', text: 'Alcohol-Free Mouthrinse: Provide StellaLife VEGA Oral Care Recovery Kit (Rinse/Spray/Gel) or ClōSYS (avoid alcohol-containing rinses)', done: false },
+          { id: 'po2', text: 'Swelling & Infection Warning: Instruct patient that swelling is normal up to 1 week — any swelling/pain after 1 week signals infection (call ASAP)', done: false },
+          { id: 'po3', text: 'Medications & Diet: Complete prescribed post-op antibiotic/analgesic/steroid regimen; soft diet, no smoking/vaping, no RPD/flipper pressure over site', done: false },
+          { id: 'po4', text: 'Doctor Follow-Up Call: Place post-op phone call from you/office within 24–48 hours to check comfort and hemostasis', done: false },
+          { id: 'po5', text: '2-Week Suture Removal & Check: Remove sutures; normal to see minor bone graft particles in soft tissue — if infected/particle loss, rinse with Monoject + Peridex & prescribe antibiotic', done: false },
+          { id: 'po6', text: 'Healing Timeline: Wait 4 months (18 weeks) after extraction/bone grafting before implant; 3–4+ months for integration; 2 weeks after 2-stage uncovery before scan', done: false }
+        ]
+      },
+      {
+        id: 'restorative',
+        title: 'Restorative & Delivery',
+        description: 'Digital scan body workflow, crown delivery setup, torque, and occlusion',
+        custom: false,
+        items: [
+          { id: 'res1', text: 'Scan Day: Remove healing cap, seat scan body, confirm complete seat with X-ray, scan quadrants + bite', done: false },
+          { id: 'res2', text: 'Wipe scan body clean, place in labeled sterilization pouch (system + size), replace healing cap, indicate custom vs stock abutment on lab slip', done: false },
+          { id: 'res3', text: 'Delivery Setup: Confirm patient case in lab bin, Crown & Bridge kit, implant drivers, torque wrench, Teflon tape, articulating paper', done: false },
+          { id: 'res4', text: 'Verify interproximal contacts, marginal fit (probe lingual margin), and take radiograph to confirm flush abutment/crown seat', done: false },
+          { id: 'res5', text: 'Torque screw to manufacturer spec (e.g., Straumann/Nobel Straight 35 Ncm; Nobel Angled 15 Ncm; Zimmer/Keystone/BioHorizons 30 Ncm; Biomet 20 Ncm)', done: false },
+          { id: 'res6', text: 'Wait 10 minutes and RETORQUE screw; adjust occlusion so implant is slightly out of occlusion in light MI & excursions', done: false },
+          { id: 'res7', text: 'Plug screw access with Teflon tape leaving ≥3 mm for composite (or Limelite/composite), polish, and re-check occlusion', done: false }
+        ]
+      }
+    ];
+
+    const DEFAULT_PROTOCOLS = [
+      {
+        id: 'p_nobel',
+        title: 'NobelParallel™ CC TiUltra™ Surgical & Torque Protocol',
+        category: 'Surgical',
+        lines: [
+          'Platforms & Diameters: NP (Ø 3.75 mm), RP (Ø 4.3 mm & Ø 5.0 mm), WP (Ø 5.5 mm); Lengths 7, 8.5, 10, 11.5, 13, 15, 18 mm (WP up to 15 mm).',
+          'Surface & Connection: Grade 4 titanium with TiUltra™ ultra-hydrophilic multi-zone anodized surface + internal Conical Connection (CC).',
+          'PureSet™ Drill Chart (2000 rpm): Ø3.75 Soft 2(3) | Med 2-3-C-(S) | Dense 2-3-4-C-S; Ø4.3 Soft 2-3-(5) | Med 2-3-5-C-(S) | Dense 2-3-5-C-S; Ø5.0 Soft 2-3-5-(6) | Med 2-3-5-6-C-(S) | Dense 2-3-5-6-C-S; Ø5.5 Soft 2-3-5-7-(8) | Med 2-3-5-8-C-(S) | Dense 2-3-5-8-C-S (C=Cortical, S=Screw Tap).',
+          'Depth & Radiographs: Twist/step drill markings are true measurement (implants are 0.5 mm shorter than stated). Take PA radiograph after Ø2.0 mm twist drill with Direction Indicator, and final Post-Op CBCT or PA.',
+          'Cortical Drill & Screw Tap: Cortical drill mandatory in dense bone/thick cortex; Screw Tap (25 rpm) mandatory in D1 dense bone.',
+          'Implant Placement (25 rpm): Align black hex indicator on driver parallel to buccal wall. Target 35–45 Ncm; NEVER exceed 45 Ncm.',
+          'Restorative Torque: 35 Ncm for NP, RP, and WP straight abutments (15 Ncm for angled multi-unit / prosthetic screws).'
+        ]
+      },
+      {
+        id: 'p_pads',
+        title: 'PADS Surgical Principles & Drilling',
+        category: 'Surgical',
+        lines: [
+          'P (Position): Middle of ridge bucco-lingually (slightly lingual); align with adjacent central grooves; ≥1.5–2 mm from natural tooth, ≥3 mm between implants.',
+          'A (Angulation) & Radiographs: 90° to bone / perpendicular to occlusal plane ("splitting the uprights"); take a PA radiograph after the 2.0 mm twist drill (with guide pin/direction indicator) and a final Post-Op CBCT or PA after placement.',
+          'D (Depth): Equacrestal to 0.5–1 mm subcrestal (3 mm ideal soft tissue thickness). Drill true to length (twist/step drill markings are true measurement; implants are 0.5 mm shorter than stated length). STOP at desired depth.',
+          'S (Stability): Target ~35 Ncm. Do NOT keep sinking implant to chase torque. Max 45 Ncm on Nobel Parallel implants.',
+          'Hard Bone (D1): Drill up to similar width of implant (consider tap/countersink).',
+          'Medium Bone (D2–D3): Drill ~0.7 mm narrower than implant.',
+          'Soft Bone (D4): Drill ~1.0 mm narrower than implant.'
+        ]
+      },
+      {
+        id: 'p_cbct',
+        title: 'CBCT & Anatomical Safety Zones',
+        category: 'Pre-Op & Risk',
+        lines: [
+          'Minimum Bone Height: ≥8 mm general; ≥10 mm in posterior mandible to maintain 2 mm safety zone above IAN.',
+          'Mental Nerve & Anterior Loop: Present in 71% of patients (5% ≥5 mm long). Start drilling ≥7–8 mm anterior to mental foramen.',
+          'Mandibular Concavities: 3.9% hourglass mandibles; 52% have 2–3 mm lingual fossae, 28% >3 mm. Panoramic X-rays are non-diagnostic — CBCT mandatory.',
+          'Circumferential Bone: Maintain ≥1.8–2.0 mm bone around implant.',
+          'Mesio-Distal Space: ≥7 mm (6 mm exception for maxillary laterals & mandibular incisors with 3.0–3.2 mm implants).',
+          'Rescue Implant Planning: Select primary implant so a rescue option fits — either same diameter & next longer length (check apical IAN/sinus clearance) OR same length & next wider diameter (check ≥1.8–2.0 mm buccal/lingual bone).',
+          'Maxillary Sinus Perforation (at extraction): ≤2 mm usually heals with clot; >2 mm requires resorbable barrier before grafting.'
+        ]
+      },
+      {
+        id: 'p_medical_unified',
+        title: 'Unified Medical Risk, Red Flags & Implant Failure Factors',
+        category: 'Pre-Op & Risk',
+        lines: [
+          '10-Point Chairside Quick List & Rasner Triggers: (1) Glycemic control (HbA1c >7.5–8.0 or unknown); (2) Tobacco/vaping (>10/day or vaping); (3) Bone-modifying meds (IV BP, Prolia/denosumab, Reclast, oncology); (4) Anticoagulants (DOACs/dual therapy → plan modification); (5) Head/neck radiation (>50–60 Gy → ORN); (6) Immune status (steroids, biologics, Methotrexate, chemo, transplant); (7) Active oral infection; (8) Uncontrolled perio; (9) Severe bruxism (especially immediate load/full arch); (10) Poor compliance/follow-through.',
+          'ASA Dental Considerations (Fehrenbach/Malamed 2017): ASA I (Green Flag, walks 1 flight/2 blocks w/o distress); ASA II (Yellow Flag, stops after exercise, extreme dental anxiety = baseline ASA II, smoker, BMI 30–39, well-controlled DM/HTN/asthma/thyroid); ASA III (Yellow-Strong, stops en route, >3 mo MI/CVA/stents, dialysis, BMI ≥40 — stress reduction + medical consult required); ASA IV (Red Flag, distress at rest, <3 mo MI/CVA — postpone elective care). Modifiers: -P (Pregnant), -E (Emergency).',
+          'Doctor Review Required (Rasner): ASA III+; Current smoker; HbA1c >8.0; Prolia/Reclast/IV BP; Severe bruxism; Previous implant failure; Active perio; Any suitability uncertainty.',
+          'High Implant Failure Factors: Penicillin allergy (3.1x failure, 10x immediate; avoid Clindamycin); SSRIs (10.6% vs 4.6% non-integration); Smoking/vaping; Uncontrolled diabetes; Uncontrolled perio/infection; Severe bruxism/missing posterior occlusion; Previous failure; Low Vitamin D (40–60 ng/mL); Immunosuppressants.',
+          'ORN & MRONJ Thresholds: Radiation <50 Gy favorable, >60 Gy high risk (wait ≥12 mo). Osteoporosis oral BP ≤0.05%, IV zoledronate ≤0.02%, RANK-L 0.3%; Cancer IV zoledronate <5%, denosumab 0–6.9%.',
+          'Patient Understanding: Confirm ability to attend multiple visits/maintenance, live educational program setting, required post-op restorative treatment, and no guaranteed immediate load.'
+        ]
+      },
+      {
+        id: 'p_stage',
+        title: '1-Stage (Healing Abutment) vs 2-Stage (Cover Screw)',
+        category: 'Surgical',
+        lines: [
+          'Choose 1-Stage (Healing Abutment) when: Primary stability ≥35 Ncm AND good oral hygiene, compliant patient, good systemic health, and adequate keratinized tissue.',
+          'Choose 2-Stage (Cover Screw) when ANY apply: Primary stability <20 Ncm, GBR/membranes are used, removable prosthesis exerts pressure, poor OH/compliance/health, or lack of keratinized tissue.'
+        ]
+      },
+      {
+        id: 'p_restorative',
+        title: 'Restorative Space & Torque Reference',
+        category: 'Restorative',
+        lines: [
+          'Interocclusal Space: Screw-retained ≥4–5 mm (Dr. Smith min 5 mm); Cement-retained ≥7–8 mm (min 8 mm); Locator overdenture 10–12 mm; Bar overdenture 12 mm; Hybrid 12–15 mm.',
+          'Tissue-Level Implants: Place bevel ~1 mm subgingival.',
+          'Bone-Level Implants: Place for 3 mm sulcus 360°; consider flared healing abutment if deep subcrestal.',
+          'Torque Values (Abutment / Prosthetic Screw): Straumann 35 / 15 Ncm; Nobel Straight 35 / 15 Ncm (Angled 15 / 15); Zimmer 30 / 20; Biomet 20 / 10; Keystone 30 / 20; BioHorizons 30 / 15.',
+          'Retorque screw 10 minutes after initial torque; keep single crown slightly out of occlusion in light MI; Teflon tape + ≥3 mm composite.'
+        ]
+      },
+      {
+        id: 'p_preop_meds',
+        title: 'Pre-Op Medications & Preventive Antibiotics (Spanish Consensus 2022)',
+        category: 'Pre-Op & Risk',
+        lines: [
+          'General Rule: Avoid Clindamycin in general (linked to elevated implant failure). Always rinse with Peridex and record vitals pre-op.',
+          'Simple Implant (Healthy, No Anatomical Constraints) OR Bone Regeneration: No PCN Allergy → Amoxicillin 2–3 g 1 hr before | PCN Allergy → Azithromycin 500 mg 1 hr before.',
+          'Immediate Dental Implants (With or Without Chronic Infection): No PCN Allergy → Amoxicillin 2–3 g 1 hr before + Amoxicillin 875 mg BID × 5–7 days | PCN Allergy → Azithromycin 500 mg 1 hr before + 250 mg QD × 5–7 days.',
+          'Sinus Lifts (Transcrestal or Lateral Window): No PCN Allergy → Augmentin 875 mg BID 1 day before + 7 days post-op | PCN Allergy → Ciprofloxacin 500 mg BID 1 day before + 7 days post-op.',
+          'Prosthetic Phase: No preventive antibiotic treatment.',
+          'Steroids & Anticoagulants: Consider post-surgical steroid for Triangular or Trapezoidal flaps. For DOACs (Eliquis/Xarelto/Pradaxa): 12–24 hr holiday (24–36 hr severe grafting); Warfarin INR < 2.5–3.0; Aspirin/Plavix usually continued.'
+        ]
+      },
+      {
+        id: 'p_postop_instructions',
+        title: 'Post-Op Patient Instructions & Recovery Protocol',
+        category: 'Post-Op',
+        lines: [
+          'Mouthrinse: Use alcohol-free mouthrinse — StellaLife VEGA Oral Care Recovery Kit (Rinse, Spray, Gel) or ClōSYS (no alcohol).',
+          'Swelling & Infection Rule: Swelling/inflammation is normal for up to 1 week. Any swelling or inflammation AFTER 1 week is likely secondary to infection — evaluate and treat ASAP.',
+          'Follow-Up & Suture Removal: Phone call from doctor/office post-op; 2-week suture removal.',
+          '2-Week Graft Check: Normal to see minor bone particles in soft tissue. If infection or graft particle loss occurs → rinse with Monoject + Peridex, remove sutures, prescribe antibiotic, allow site to heal.',
+          'Healing Timelines: Immature → mature osteocyte takes ~18 weeks (wait 4 months after extraction & bone grafting before implant placement); soft tissue regains ~80% original strength.'
+        ]
+      },
+      {
+        id: 'p_flap_suture',
+        title: 'Flap Design, Suturing (Rule of 3\'s) & Socket Classification',
+        category: 'Surgical',
+        lines: [
+          'Flap Designs: Envelope (workhorse, atraumatic); Triangular / 3-cornered (distal release, never mid-facial or bisecting papilla; consider steroid); Trapezoidal / 4-cornered (largest access, tension-free closure; warrants post-surgical steroid); Flapless (guided only, ≥2 mm KT).',
+          'Suturing Rule of 3\'s: 3 mm from flap margin, 3 mm between sutures, 3 mm thread tail beyond knot. Tie as many surgeon throws as # of 0\'s (3-0=3, 4-0=4, 5-0=5).',
+          'Suture Selection: Glycolon (PGA/PCL, non-braided, 1–2 mo, ideal day-to-day); Vicryl (braided, 3 wk); Chromic Gut (7–10 days); d-PTFE/Cytoplast or Nylon/Prolene; avoid Silk (wick effect).',
+          'Extraction Sockets: Type 1 (intact labial plate/tissue); Type 2a/2b/2c (labial dehiscence → Ice Cone technique); Type 3 (bone + soft tissue recession). Don\'t add antibiotics to bone graft (lowers pH).'
+        ]
+      },
+      {
+        id: 'p_cdt',
+        title: 'Implant & Grafting CDT Codes',
+        category: 'Billing & Admin',
+        lines: [
+          'D6010 — Single tooth implant placement.',
+          'D7210, D7953, D4266 — Extraction & Socket Preservation with resorbable membrane.',
+          'D7210, D7953, D4267 — Extraction & Socket Preservation with non-resorbable membrane.',
+          'D6010, D7210, D6104, D4266 — Extraction and Immediate Implant with bone grafting.'
+        ]
+      }
+    ];
+
+    const DEFAULT_STATE = {
+      activeMobileTab: 'chat',
+      activeWsTab: 'checklists',
+      activeChecklistId: 'redflags',
+      caseParams: null,
+      checklists: DEFAULT_CHECKLISTS,
+      protocols: DEFAULT_PROTOCOLS,
+      caseLogs: [],
+      messages: [
+        {
+          id: 'm_welcome',
+          role: 'assistant',
+          title: 'Welcome to Your Implant Journey Studio',
+          text: 'I\'m loaded with your Implant Education course notes, NobelParallel™ CC TiUltra™ surgical & torque specs, Rasner Institute Red Flag Screening criteria, PADS principles, CBCT safety thresholds, your restorative workflows, and CDT codes. Ask me any clinical question, run a case drill calculation, or click "+ Add Steps to Checklist" on any answer to build your personal playbook.',
+          steps: [],
+          protocolSuggestion: null
+        }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            ...DEFAULT_STATE,
+            ...parsed,
+            checklists: Array.isArray(parsed.checklists) && parsed.checklists.length ? parsed.checklists : DEFAULT_CHECKLISTS,
+            protocols: Array.isArray(parsed.protocols) && parsed.protocols.length ? parsed.protocols : DEFAULT_PROTOCOLS,
+            caseLogs: Array.isArray(parsed.caseLogs) ? parsed.caseLogs : [],
+            messages: Array.isArray(parsed.messages) && parsed.messages.length ? parsed.messages : DEFAULT_STATE.messages
+          };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      if (!suppressRemoteSave && fbDb && currentUser) {
+        try {
+          fbDb.collection('users').doc(currentUser.uid).collection('apps').doc('implant_journey').set({
+            checklists: state.checklists,
+            protocols: state.protocols,
+            caseLogs: state.caseLogs || [],
+            caseParams: state.caseParams || null,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true }).catch(() => {});
+        } catch (e) {}
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // --- Clinical Chatbot Engine ---
+    function computeCaseCalculation(params) {
+      const d = parseFloat(params.diameter) || 4.0;
+      const l = parseFloat(params.length) || 10.0;
+      const trueImplantLen = (l - 0.5).toFixed(1);
+      const platform = d <= 3.75 ? 'NP' : (d >= 5.5 ? 'WP' : 'RP');
+      let nobelSeq = '';
+      let densityNote = '';
+      if (params.density === 'D1') {
+        const stepMap = { 3.75: '2-3-4-C-S (#2 Ø2.0 → #3 Ø2.4/2.8 → #4 Ø2.8/3.2)', 4.3: '2-3-5-C-S (#2 Ø2.0 → #3 Ø2.4/2.8 → #5 Ø3.2/3.6)', 5.0: '2-3-5-6-C-S (#2 Ø2.0 → #3 Ø2.4/2.8 → #5 Ø3.2/3.6 → #6 Ø3.8/4.2)', 5.5: '2-3-5-8-C-S (#2 Ø2.0 → #3 Ø2.4/2.8 → #5 Ø3.2/3.6 → #8 Ø4.2/5.0)' };
+        nobelSeq = `PureSet™ Dense: ${stepMap[d] || 'sequential step drills'} → Cortical Drill + Screw Tap (25 rpm) [MANDATORY in D1]`;
+        densityNote = 'D1 Dense bone: Cortical Drill (2000 rpm) + Screw Tap (25 rpm) mandatory so torque stays ≤45 Ncm; irrigate copiously (<47°C).';
+      } else if (params.density === 'D2' || params.density === 'D3') {
+        const stepMap = { 3.75: '2-3-C-(S) (#2 Ø2.0 → #3 Ø2.4/2.8)', 4.3: '2-3-5-C-(S) (#2 Ø2.0 → #3 Ø2.4/2.8 → #5 Ø3.2/3.6)', 5.0: '2-3-5-6-C-(S) (#2 Ø2.0 → #3 Ø2.4/2.8 → #5 Ø3.2/3.6 → #6 Ø3.8/4.2)', 5.5: '2-3-5-8-C-(S) (#2 Ø2.0 → #3 Ø2.4/2.8 → #5 Ø3.2/3.6 → #8 Ø4.2/5.0)' };
+        nobelSeq = `PureSet™ Medium: ${stepMap[d] || 'sequential step drills'} → Cortical Drill (Screw Tap optional)`;
+        densityNote = `${params.density} Medium bone: Cortical Drill mandatory; target 35–45 Ncm at 25 rpm (align black hex indicator parallel to buccal wall; NEVER >45 Ncm).`;
+      } else {
+        const stepMap = { 3.75: '2-(3) (#2 Ø2.0 → optional #3 Ø2.4/2.8)', 4.3: '2-3-(5) (#2 Ø2.0 → #3 Ø2.4/2.8 → optional #5 Ø3.2/3.6)', 5.0: '2-3-5-(6) (#2 Ø2.0 → #3 Ø2.4/2.8 → #5 Ø3.2/3.6 → optional #6)', 5.5: '2-3-5-7-(8) (#2 Ø2.0 → #3 → #5 → #7 Ø4.2/4.6 → optional #8)' };
+        nobelSeq = `PureSet™ Soft: ${stepMap[d] || 'undersized step drills'} (skip Cortical Drill & Screw Tap)`;
+        densityNote = 'D4 Soft/Sparse bone: undersize osteotomy to maximize primary stability; use Cover Screw if <20 Ncm.';
+      }
+
+      const regionLabels = {
+        post_mand: { name: 'Posterior Mandible', height: '≥10 mm bone height (2 mm safety zone above IAN); ≥7–8 mm anterior to mental foramen; check CBCT for lingual concavity.', space: '≥1.5 mm from adjacent tooth, ≥3 mm between implants.' },
+        ant_mand: { name: 'Anterior Mandible', height: '≥8 mm bone height; verify lingual plate & incisive/mental proximity on CBCT.', space: '≥6 mm mesio-distal acceptable for mandibular incisors (3.0–3.2 mm implant).' },
+        post_max: { name: 'Posterior Maxilla', height: '≥8 mm bone height (or sinus lift if insufficient); avoid tearing sinus membrane.', space: '≥7 mm mesio-distal & ≥7 mm bucco-lingual width.' },
+        ant_max: { name: 'Anterior Maxilla', height: '≥8 mm bone height; evaluate incisive canal & labial plate thickness.', space: '≥6 mm for maxillary lateral (3.0–3.2 mm implant), ≥7 mm for central/canine; ≥2 mm buccal bone.' }
+      };
+      const reg = regionLabels[params.region] || regionLabels.post_mand;
+
+      const restMap = {
+        screw: 'Screw-Retained Crown: verify ≥5 mm interocclusal space from implant fixture.',
+        cement: 'Cement-Retained Crown: verify ≥8 mm interocclusal space (5 mm abutment height desired).',
+        locator: 'Locator Overdenture: verify 10–12 mm interocclusal space.',
+        hybrid: 'Full-Arch Hybrid: verify 12–15 mm interocclusal space.'
+      };
+
+      const nobelDiameters = [3.75, 4.3, 5.0, 5.5];
+      const nobelLengths = d >= 5.5 ? [7.0, 8.5, 10.0, 11.5, 13.0, 15.0] : [7.0, 8.5, 10.0, 11.5, 13.0, 15.0, 18.0];
+      const nextD = nobelDiameters.find(x => x > d + 0.01);
+      const nextL = nobelLengths.find(x => x > l + 0.01);
+      const rescueParts = [];
+      if (nextL) rescueParts.push(`Same Ø / Longer: ${d} × ${nextL.toFixed(1)} mm (verify apical IAN/sinus clearance)`);
+      if (nextD) rescueParts.push(`Wider Ø / Same Length: ${nextD} × ${l.toFixed(1)} mm (verify ≥1.8–2.0 mm circumferential bone)`);
+      const rescueText = rescueParts.length
+        ? rescueParts.join(' OR ')
+        : 'Warning: Maximum diameter & length selected — no larger NobelParallel rescue size available; consider downsizing primary implant if possible.';
+
+      const siteText = params.site ? `Site ${params.site} (${reg.name})` : reg.name;
+      return {
+        title: `NobelParallel CC TiUltra Plan — ${siteText}`,
+        text: `For a NobelParallel CC TiUltra ${platform} Ø ${d} × ${l.toFixed(1)} mm implant in ${params.density} bone (${reg.name}):`,
+        steps: [
+          `2.0 mm Twist Drill Depth: Drill true to ${l.toFixed(1)} mm line (drill markings are true measurement; actual implant length is ${trueImplantLen} mm — 0.5 mm shorter than stated, giving equacrestal to 0.5–1.0 mm subcrestal depth)`,
+          `Radiograph After 2.0 mm Twist Drill: Insert guide pin / direction indicator and take a PA radiograph to verify angulation & depth before widening`,
+          `NobelParallel Drill Sequence: ${nobelSeq}`,
+          densityNote,
+          `Anatomical Safety: ${reg.height}`,
+          `Spacing: ${reg.space}`,
+          `Restorative Space: ${restMap[params.restoration] || restMap.screw}`,
+          `Torque Limits: Insertion target 35–45 Ncm (NEVER >45 Ncm; <20 Ncm → Cover Screw). Final ${platform} straight abutment torque: 35 Ncm (retorque at 10 min).`,
+          `Rescue Implant Plan: ${rescueText}`,
+          `Post-Op Radiograph: Take a final Post-Op CBCT or PA radiograph to confirm implant position and anatomical clearance`
+        ],
+        protocolSuggestion: {
+          title: `NobelParallel ${platform} ${d}×${l.toFixed(1)} (${siteText})`,
+          category: 'Surgical'
+        }
+      };
+    }
+
+    function evaluateAsaData(data) {
+      let level = 1;
+      const reasons = [];
+      const reviewFlags = [];
+
+      if (data.smoking === 'smoker') {
+        level = Math.max(level, 2);
+        reasons.push('Current smoker (ASA II)');
+        reviewFlags.push('Current smoker');
+      }
+      if (data.diabetes === 'controlled') {
+        level = Math.max(level, 2);
+        reasons.push('Controlled Diabetes, HbA1c ≤ 8.0% (ASA II)');
+      } else if (data.diabetes === 'uncontrolled') {
+        level = Math.max(level, 3);
+        reasons.push('Poorly controlled Diabetes, HbA1c > 8.0% (ASA III)');
+        reviewFlags.push('HbA1c > 8.0');
+      }
+      if (data.capacity === 'asa2') {
+        level = Math.max(level, 2);
+        reasons.push('Functional capacity: stops AFTER 1 flight / 2 level blocks (ASA II)');
+      } else if (data.capacity === 'asa3') {
+        level = Math.max(level, 3);
+        reasons.push('Functional capacity: stops EN ROUTE on 1 flight / 2 blocks (ASA III)');
+        reviewFlags.push('Substantive functional limitation (ASA III)');
+      } else if (data.capacity === 'asa4') {
+        level = Math.max(level, 4);
+        reasons.push('Functional capacity: unable to walk 1 flight / distress at rest (ASA IV)');
+        reviewFlags.push('ASA IV functional limitation — postpone elective implant surgery');
+      }
+      if (data.anxiety) {
+        level = Math.max(level, 2);
+        reasons.push('Extreme dental anxiety/fear (baseline ASA II per Fehrenbach/Malamed)');
+      }
+      if (data.pregnant) {
+        level = Math.max(level, 2);
+        reasons.push('Pregnant patient (-P modifier; defer elective implant surgery)');
+      }
+      if (data.cardio === 'asa2') {
+        level = Math.max(level, 2);
+        reasons.push('Prehypertension / well-controlled hypertension (ASA II)');
+      } else if (data.cardio === 'asa3') {
+        level = Math.max(level, 3);
+        reasons.push('Angina / TIA / MI / CVA / stents (>3 mo) / CHF / pacemaker (ASA III)');
+        reviewFlags.push('Significant cardiovascular history >3 mo (ASA III — medical consult required)');
+      } else if (data.cardio === 'asa4') {
+        level = Math.max(level, 4);
+        reasons.push('Unstable angina / MI / CVA / stents (<3 mo) / severe CHF / uncontrolled HTN (ASA IV)');
+        reviewFlags.push('ASA IV cardiovascular status (<3 mo) — POSTPONE elective care');
+      }
+      if (data.systemic === 'asa2') {
+        level = Math.max(level, 2);
+        reasons.push('Mild systemic disease / controlled asthma, thyroid, epilepsy, allergies / BMI 30–39 (ASA II)');
+      } else if (data.systemic === 'asa3') {
+        level = Math.max(level, 3);
+        reasons.push('Slight COPD / ESRD on dialysis / active hepatitis / BMI ≥40 (ASA III)');
+        reviewFlags.push('Significant medical history (ASA III — medical consult required)');
+      } else if (data.systemic === 'asa4') {
+        level = Math.max(level, 4);
+        reasons.push('Mod–severe COPD / ESRD off dialysis / uncontrolled DM, HTN, epilepsy, thyroid / sepsis (ASA IV)');
+        reviewFlags.push('ASA IV systemic status — POSTPONE elective care');
+      }
+      if (data.meds === 'oral_bp') {
+        level = Math.max(level, 2);
+        reasons.push('Oral bisphosphonate history (Fosamax/Boniva) — verify duration & MRONJ risk');
+      } else if (data.meds === 'iv_prolia') {
+        level = Math.max(level, 3);
+        reasons.push('Prolia, Reclast, or IV bisphosphonate history');
+        reviewFlags.push('History of Prolia, Reclast, or IV bisphosphonates');
+      } else if (data.meds === 'steroid_mtx') {
+        level = Math.max(level, 2);
+        reasons.push('Methotrexate or chronic steroid therapy (check dosage & healing risk)');
+        reviewFlags.push('Immunosuppressive / steroid therapy review');
+      }
+      const failureRisks = [];
+      if (data.smoking === 'smoker') failureRisks.push('Smoking / nicotine impairs osseointegration');
+      if (data.diabetes === 'uncontrolled') failureRisks.push('HbA1c > 8.0% impairs bone healing & angiogenesis');
+      if (data.pcnAllergy) {
+        reasons.push('Penicillin allergy (3.1x higher implant failure; 10x immediate)');
+        failureRisks.push('Penicillin allergy (3.1x failure; 10x immediate; avoid Clindamycin)');
+      }
+      if (data.ssri) {
+        level = Math.max(level, 2);
+        reasons.push('SSRI medication (ASA II; 10.6% vs 4.6% non-integration)');
+        failureRisks.push('SSRI use (10.6% non-integration vs 4.6% non-users)');
+      }
+      if (data.meds === 'steroid_mtx') failureRisks.push('Methotrexate / chronic steroids impair wound healing');
+      if (data.bruxism) {
+        reviewFlags.push('Severe bruxism / clenching');
+        failureRisks.push('Severe bruxism / occlusal overload');
+      }
+      if (data.prevFail) {
+        reviewFlags.push('Previous implant failure');
+        failureRisks.push('History of previous implant failure');
+      }
+      if (data.perio) {
+        reviewFlags.push('Active periodontal disease');
+        failureRisks.push('Active periodontal disease / local infection');
+      }
+      if (data.anticoag) {
+        level = Math.max(level, 2);
+        reasons.push('Anticoagulants / DOACs / dual therapy (plan modification needed)');
+      }
+      if (data.radiation) {
+        level = Math.max(level, 3);
+        reasons.push('Head/neck radiation >50–60 Gy (ASA III; ORN risk)');
+        reviewFlags.push('Head/neck radiation history (>50–60 Gy)');
+        failureRisks.push('Osteoradionecrosis (ORN) & impaired vascularity');
+      }
+      if (data.compliance) {
+        reviewFlags.push('Poor compliance / inability to return for maintenance');
+        failureRisks.push('Poor follow-through / maintenance compliance');
+      }
+      if (data.uncertain) reviewFlags.push('Clinical uncertainty regarding suitability');
+
+      if (level >= 3 && !reviewFlags.some(f => f.includes('ASA'))) {
+        reviewFlags.unshift(`ASA ${level === 3 ? 'III' : 'IV'} status`);
+      }
+
+      const roman = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' }[level];
+      const modSuffix = (data.pregnant ? '-P' : '') + (data.emergency ? '-E' : '');
+      const trafficMap = {
+        1: 'Green Flag — Standard dental care; usually no medical consult needed',
+        2: 'Yellow Flag — Proceed with caution; consider stress reduction / medical consult',
+        3: 'Yellow-Strong Flag — Extreme caution, stress reduction protocol & medical consult required',
+        4: 'Red Flag — Postpone elective dental/implant care until improved to ≥ASA III'
+      };
+      const baseTitles = {
+        1: 'Normal Healthy Patient',
+        2: 'Mild–Moderate Systemic Disease',
+        3: 'Moderate–Severe Systemic Disease (Limits Activity)',
+        4: 'Severe Disease (Constant Threat to Life)'
+      };
+      return {
+        level,
+        label: `ASA ${roman}${modSuffix} — ${baseTitles[level]}`,
+        trafficFlag: trafficMap[level],
+        reasons: reasons.length ? reasons : ['No systemic disease or red flags reported.'],
+        reviewFlags,
+        failureRisks,
+        needsReview: reviewFlags.length > 0
+      };
+    }
+
+    function parseAsaFromText(query) {
+      const q = query.toLowerCase();
+      const data = {
+        smoking: /\b(smok|tobacco|vape|nicotine)\b/.test(q) ? 'smoker' : 'none',
+        diabetes: 'none',
+        cardio: 'none',
+        systemic: 'none',
+        meds: 'none',
+        bruxism: /\b(brux|clench|grind)\b/.test(q),
+        prevFail: /\b(previous.*fail|implant fail)\b/.test(q),
+        perio: /\b(perio|periodontal|active infection)\b/.test(q),
+        uncertain: false,
+        pcnAllergy: /\b(penicillin|pcn|amoxicillin allergy|clindamycin)\b/.test(q),
+        ssri: /\b(ssri|sertraline|zoloft|fluoxetine|prozac|lexapro|escitalopram|citalopram)\b/.test(q),
+        anticoag: /\b(blood thinner|anticoagulant|doac|eliquis|xarelto|warfarin|coumadin|plavix|clopidogrel|dual therapy)\b/.test(q),
+        radiation: /\b(radiation|orn|osteoradionecrosis|50 gy|60 gy)\b/.test(q),
+        compliance: /\b(compliance|follow-through|follow up|missed visits)\b/.test(q),
+        capacity: 'asa1',
+        anxiety: /\b(extreme anxiety|severe anxiety|dental fear|phobic)\b/.test(q),
+        pregnant: /\b(pregnant|pregnancy)\b/.test(q),
+        emergency: /\b(emergency)\b/.test(q)
+      };
+
+      const a1cMatch = q.match(/hba1c[^\d]*(\d+(?:\.\d+)?)/i) || q.match(/a1c[^\d]*(\d+(?:\.\d+)?)/i);
+      if (a1cMatch) {
+        data.diabetes = parseFloat(a1cMatch[1]) > 7.5 ? 'uncontrolled' : 'controlled';
+      } else if (/\b(uncontrolled diabetes|poorly controlled diabetes)\b/.test(q)) {
+        data.diabetes = 'uncontrolled';
+      } else if (/\b(diabet|dm\b|metformin)\b/.test(q)) {
+        data.diabetes = 'controlled';
+      }
+
+      if (/\b(unstable angina|recent mi|recent stroke|200\/115)\b/.test(q)) {
+        data.cardio = 'asa4';
+      } else if (/\b(angina|prior mi|heart attack|stroke|pacemaker|afib|chf|heart failure)\b/.test(q)) {
+        data.cardio = 'asa3';
+      } else if (/\b(htn|hypertension|high blood pressure|lisinopril|amlodipine)\b/.test(q)) {
+        data.cardio = 'asa2';
+      }
+
+      if (/\b(copd|dialysis|renal failure|cirrhosis|bmi\s*(?:>=|>)?\s*4\d)\b/.test(q)) {
+        data.systemic = 'asa3';
+      } else if (/\b(asthma|thyroid|hypothyroid|ssri|pregnant|pregnancy|arthritis|bmi\s*3\d)\b/.test(q)) {
+        data.systemic = 'asa2';
+      }
+
+      if (/\b(prolia|reclast|iv bisphosphonate|zoledronate|denosumab)\b/.test(q)) {
+        data.meds = 'iv_prolia';
+      } else if (/\b(fosamax|alendronate|boniva|bisphosphonate)\b/.test(q)) {
+        data.meds = 'oral_bp';
+      } else if (/\b(methotrexate|prednisone|steroid|biologic|chemo|transplant|immunosuppress)\b/.test(q)) {
+        data.meds = 'steroid_mtx';
+      }
+
+      return evaluateAsaData(data);
+    }
+
+    const SOURCE_INDEX = [
+      { topic: 'preop_meds', keywords: ['antibiotic', 'amoxicillin', 'augmentin', 'azithromycin', 'cipro', 'clindamycin', 'pre-op med', 'preop med', 'blood thinner', 'doac', 'anticoagulant', 'steroid', 'peridex'], citation: '2 Day Cadaver Course PDF.pdf — pp. 102–104 (Spanish Consensus 2022 Preventive Antibiotics), pp. 30–31 (Blood Thinners Table), pp. 57 & 60 (Steroids for Triangular/Trapezoidal flaps)' },
+      { topic: 'postop', keywords: ['post-op', 'postop', 'stellalife', 'closys', 'swelling', 'suture removal', 'monoject', 'patient instruction'], citation: '2 Day Cadaver Course PDF.pdf — p. 45 (1-Week Swelling vs Infection Rule), pp. 98–100 (2-Week Follow-up, Monoject/Peridex, StellaLife/ClōSYS), p. 127 (Post-Op Care)' },
+      { topic: 'flap_suture', keywords: ['flap', 'sutur', 'rule of 3', 'glycolon', 'vicryl', 'socket', 'ice cone', 'type 1', 'type 2', 'type 3', 'graft'], citation: '2 Day Cadaver Course PDF.pdf — pp. 47–68 (Flap Designs), pp. 78–99 (Extraction Sockets & Bone Grafting), pp. 147–155 (Suturing & Rule of 3\'s); Implant Education Lecture Summary.pdf — pp. 1–2' },
+      { topic: 'nobel', keywords: ['nobel', 'parallel', 'tiultra', 'pureset', 'cortical', 'screw tap', '0.5', 'shorter', '45 ncm', 'hex'], citation: '2 Day Cadaver Course PDF.pdf — pp. 129–140 (NobelParallel™ CC PureSet™ Drill Chart, 2000/25 rpm, 0.5 mm shorter implant, 45 Ncm max, Hex alignment); General Information to Know Related to Implant Surgery.pdf — p. 3' },
+      { topic: 'cbct', keywords: ['cbct', 'nerve', 'ian', 'anterior loop', 'mental', 'concavit', 'submandibular', 'sublingual', 'sinus', 'rescue', 'mesio-distal', 'bucco-lingual'], citation: 'General Information to Know Related to Implant Surgery.pdf — pp. 1–2 (CBCT Safety Zones, Anterior Loop, Concavities, Space); 2 Day Cadaver Course PDF.pdf — pp. 102 (Rescue Implant Planning Sheet), pp. 167–177 (Anatomy Review)' },
+      { topic: 'pads', keywords: ['pads', 'angulation', 'depth', 'stability', 'position', '47', 'overheat', 'bone density', 'd1', 'd2', 'd3', 'd4'], citation: 'General Information to Know Related to Implant Surgery.pdf — pp. 2–4 (PADS, Bone Density, Circumferential Bone); 2 Day Cadaver Course PDF.pdf — pp. 105–121 (PADS & Bone Density), p. 134 (True Drill Markings), p. 141 (Drilling Tips & 47°C)' },
+      { topic: 'stage', keywords: ['1-stage', '2-stage', 'cover screw', 'healing abutment', '20 ncm', '35 ncm'], citation: 'General Information to Know Related to Implant Surgery.pdf — pp. 3–4 (1-Stage Healing Abutment vs 2-Stage Cover Screw Criteria)' },
+      { topic: 'asa', keywords: ['asa', 'stairs', 'blocks', 'anxiety', 'pregnant', 'emergency', 'traffic light', 'fehrenbach', 'malamed'], citation: 'ASA Physical Status Classification System for Dental Patient Care 2017 (Fehrenbach / Malamed); Implant Red Flag Form.docx (Rasner Institute June 2026 — ASA III+ Doctor Review)' },
+      { topic: 'redflags', keywords: ['red flag', 'rasner', 'hba1c', 'diabetes', 'mronj', 'orn', 'radiation', 'prolia', 'reclast', 'fosamax', 'boniva', 'ssri', 'penicillin', 'vitamin d', 'bruxism', 'methotrexate', 'compliance', 'failure'], citation: 'Implant Red Flag Form.docx (Rasner Institute June 2026, pp. 1–3); Institute Implant Red Flags May 2026.docx (Chairside 10-Point Quick List, pp. 1–2); 2 Day Cadaver Course PDF.pdf — pp. 9–32 (MRONJ, ORN, Diabetes, Penicillin Allergy, SSRIs, Vitamin D, Steroids, Blood Thinners)' },
+      { topic: 'restorative', keywords: ['restorative', 'crown', 'torque', 'scan body', 'retorque', 'occlusion', 'teflon', 'interocclusal'], citation: 'General Information to Know Related to Implant Surgery.pdf — pp. 1 & 3 (Restorative Space & Abutment Height); 2 Day Cadaver Course PDF.pdf — pp. 122–126 (Implant Prosthetics & Occlusion); Your Master Restorative & Delivery Notes (Scan Body, Manufacturer Torque Specs, 10-min Retorque)' },
+      { topic: 'cdt', keywords: ['cdt', 'code', 'd6010', 'd7210', 'd7953', 'd4266', 'd4267', 'd6104', 'bill'], citation: 'Your Implant & Grafting CDT Reference Sheet (D6010, D7210, D7953, D4266, D4267, D6104)' }
+    ];
+
+    function findSourcesForQuery(q) {
+      const matched = SOURCE_INDEX.filter(item => item.keywords.some(k => q.includes(k))).map(i => i.citation);
+      return Array.from(new Set(matched));
+    }
+
+    function generateBotResponse(query) {
+      const q = query.toLowerCase();
+
+      if (q.includes('where') && (q.includes('come from') || q.includes('pull') || q.includes('source') || q.includes('document') || q.includes('cite') || q.includes('reference')) || q.includes('show source documents') || q.includes('sources & citations')) {
+        const topicSources = findSourcesForQuery(q);
+        if (topicSources.length) {
+          return {
+            title: 'Source Reference for Your Question',
+            text: 'Here are the exact documents and page/slide numbers where that information comes from:',
+            steps: topicSources,
+            sources: topicSources,
+            protocolSuggestion: null
+          };
+        }
+        const prevBot = [...state.messages].reverse().find(m => m.role === 'assistant' && m.sources && m.sources.length);
+        if (prevBot && (q.includes('that') || q.includes('this') || q.includes('last') || q.includes('above'))) {
+          return {
+            title: `Sources for: "${prevBot.title || 'Previous Answer'}"`,
+            text: 'The previous answer was pulled from these exact materials:',
+            steps: prevBot.sources,
+            sources: prevBot.sources,
+            protocolSuggestion: null
+          };
+        }
+        return {
+          title: 'Knowledge Base Source Index',
+          text: 'Every protocol and checklist in this assistant is grounded in your uploaded course materials and reference sheets:',
+          steps: SOURCE_INDEX.map(i => i.citation),
+          sources: SOURCE_INDEX.map(i => i.citation),
+          protocolSuggestion: null
+        };
+      }
+
+      // Create custom checklist intent
+      if ((q.includes('create') || q.includes('make') || q.includes('build')) && q.includes('checklist')) {
+        const topic = query.replace(/create|make|build|me|a|checklist|for/gi, '').trim() || 'Custom Implant Case';
+        const newId = 'cl_' + Date.now();
+        const steps = [
+          'Review medical history, allergies, and systemic risk flags',
+          'Confirm CBCT measurements (height, width, nerve/sinus safety zones)',
+          'Verify restorative space and planned + rescue implant sizes',
+          'Prepare throat pack / C-Sponge, surgical kit, and saline irrigation',
+          'Follow PADS (Position, Angulation, Depth true to length / implant 0.5 mm shorter, Stability 35–45 Ncm)',
+          'Take intraoperative & final verification radiographs',
+          'Document implant size, torque, grafting, and post-op plan'
+        ];
+        state.checklists.push({
+          id: newId,
+          title: topic.slice(0, 32),
+          description: 'Created via Implant Journey Chatbot',
+          custom: true,
+          items: steps.map((s, i) => ({ id: newId + '_' + i, text: s, done: false }))
+        });
+        state.activeChecklistId = newId;
+        state.activeWsTab = 'checklists';
+        saveState();
+            renderAll();
+        return {
+          title: `Created Checklist: "${topic.slice(0, 32)}"`,
+          text: `I added a new 7-step checklist to your Checklists panel and switched to it so you can check off or customize steps right away.`,
+          steps: [],
+          protocolSuggestion: null
+        };
+      }
+
+      if (q.includes('open case log') || q === 'log case' || q === '+ log case' || q.includes('log a case') || q.includes('log new case')) {
+        openCaseLogModal();
+        return {
+          title: 'Case Log Form Opened',
+          text: 'Fill out the site, implant size, bone density, insertion torque, What I Expected, What Actually Happened, and your Protocol Fine-Tune takeaway. Once saved, it appears in your Case Log tab and can be analyzed for patterns right here in chat.',
+          steps: [],
+          canLogCase: true,
+          protocolSuggestion: null
+        };
+      }
+
+      if (q.includes('pattern') || q.includes('case log') || q.includes('expected vs') || q.includes('fine tune') || q.includes('fine-tune')) {
+        const logs = state.caseLogs || [];
+        if (!logs.length) {
+          return {
+            title: 'Case Log Pattern Analysis',
+            text: 'You have not logged any surgical cases yet. Click "+ Log New Case" below (or switch to the Case Log tab) to record your expected vs. actual outcomes—then I can surface torque trends, bone-density surprises, and protocol takeaways.',
+            steps: [],
+            canLogCase: true,
+            protocolSuggestion: null
+          };
+        }
+        const variances = logs.filter(l => l.outcome === 'variance');
+        const torques = logs.map(l => parseFloat(l.torque)).filter(n => !isNaN(n) && n > 0);
+        const avgTorque = torques.length ? (torques.reduce((a, b) => a + b, 0) / torques.length).toFixed(1) : 'N/A';
+        const takeaways = logs.map(l => l.takeaway ? `${l.site} (${l.diameter}×${l.length} ${l.density}): ${l.takeaway}` : null).filter(Boolean);
+        const steps = [
+          `Total Cases Logged: ${logs.length} (${variances.length} with variances/lessons, ${logs.length - variances.length} matched expected)`,
+          `Average Insertion Torque: ${avgTorque} Ncm across ${torques.length} recorded case(s)`,
+          ...takeaways.map(t => `Takeaway — ${t}`),
+          ...(takeaways.length ? [] : variances.map(v => `Variance at ${v.site}: Expected "${v.expected}" → Happened "${v.actual}"`))
+        ];
+        return {
+          title: `Case Log Pattern Summary (${logs.length} Cases)`,
+          text: 'Here are the trends and protocol adjustments from your logged surgical cases:',
+          steps,
+          canLogCase: true,
+          protocolSuggestion: takeaways.length ? { title: 'Personal Protocol Refinements (Case Log)', category: 'Surgical' } : null
+        };
+      }
+
+      if (q.includes('calculate') || q.includes('active case') || q.includes('drill protocol for my')) {
+        if (!state.caseParams) {
+          return {
+            title: 'No Active Case Parameters Set',
+            text: 'Click "Case Setup" in the top bar to enter your tooth site, implant diameter/length, and bone density (D1–D4), and I will compute your true-to-length drill depth (implant is 0.5 mm shorter than drill), PureSet™ drill sequence, and anatomical safety limits.',
+            steps: [],
+            protocolSuggestion: null
+          };
+        }
+        return computeCaseCalculation(state.caseParams);
+      }
+
+      if (q.includes('pre-op med') || q.includes('preop med') || q.includes('antibiotic') || q.includes('prescribe') || q.includes('amoxicillin') || q.includes('augmentin') || q.includes('azithromycin') || q.includes('cipro') || q.includes('steroid') || q.includes('drug holiday')) {
+        return {
+          title: 'Pre-Op Medications & Preventive Antibiotics (Spanish Consensus 2022)',
+          text: 'Here is your pre-operative prescribing protocol from the 2-Day Cadaver Course (avoid Clindamycin in general):',
+          steps: [
+            'Simple Implant (Healthy) OR Bone Regeneration: No PCN Allergy → Amoxicillin 2–3 g 1 hr prior | PCN Allergy → Azithromycin 500 mg 1 hr prior',
+            'Immediate Implant (± Chronic Infection): No PCN Allergy → Amoxicillin 2–3 g 1 hr prior + Amoxicillin 875 mg BID × 5–7 days | PCN Allergy → Azithromycin 500 mg 1 hr prior + 250 mg QD × 5–7 days',
+            'Sinus Lift (Transcrestal or Lateral): No PCN Allergy → Augmentin 875 mg BID 1 day prior + 7 days post-op | PCN Allergy → Ciprofloxacin 500 mg BID 1 day prior + 7 days post-op',
+            'Prosthetic Phase: No preventive antibiotic treatment needed',
+            'Pre-Op Prep & Steroids: Peridex rinse pre-op + vitals; consider post-surgical steroid for Triangular or Trapezoidal flaps',
+            'Anticoagulants: Aspirin/Plavix usually continued; Warfarin INR < 2.5–3.0; DOACs (Eliquis/Xarelto/Pradaxa) 12–24 hr holiday (24–36 hr for severe grafting)'
+          ],
+          sources: ['2 Day Cadaver Course PDF.pdf (pp. 30–31, 57, 60, 102–104)'], protocolSuggestion: { title: 'Pre-Op Medications & Antibiotics', category: 'Pre-Op & Risk' }
+        };
+      }
+
+      if (q.includes('post-op') || q.includes('postop') || q.includes('patient instruction') || q.includes('stellalife') || q.includes('closys') || q.includes('swelling') || q.includes('suture removal')) {
+        return {
+          title: 'Post-Op Patient Instructions & Recovery Protocol',
+          text: 'Key post-operative instructions and follow-up milestones from your 2-Day Cadaver Course:',
+          steps: [
+            'Alcohol-Free Mouthrinse: Recommend StellaLife VEGA Oral Care Recovery Kit (Rinse, Spray, Gel) or ClōSYS — avoid alcohol-based rinses',
+            'Swelling & Infection Rule: Swelling and inflammation are normal for up to 1 week; any swelling/pain AFTER 1 week is likely infection — instruct patient to call ASAP',
+            'Medications & Protection: Complete prescribed antibiotics/analgesics/steroid; soft diet, no smoking/vaping, and zero RPD/flipper pressure on site',
+            'Doctor Phone Call: Place a post-op phone call from you/office within 24–48 hours',
+            '2-Week Follow-Up & Suture Removal: Minor bone graft particles in soft tissue are normal; if infection or graft loss → Monoject + Peridex rinse, remove sutures, prescribe antibiotic',
+            'Healing Timelines: Wait 4 months (18 weeks) after extraction & grafting before implant placement; 3–4+ months for integration'
+          ],
+          sources: ['2 Day Cadaver Course PDF.pdf (pp. 45, 98–100, 127)'], protocolSuggestion: { title: 'Post-Op Patient Instructions', category: 'Post-Op' }
+        };
+      }
+
+      if (q.includes('flap') || q.includes('sutur') || q.includes('rule of 3') || q.includes('socket') || q.includes('glycolon') || q.includes('ice cone')) {
+        return {
+          title: 'Flap Design, Suturing (Rule of 3\'s) & Socket Management',
+          text: 'Surgical soft-tissue and extraction socket guidelines from the 2-Day Cadaver Course:',
+          steps: [
+            'Flap Designs: Envelope (workhorse); Triangular (distal release, no mid-facial/papilla bisection, consider steroid); Trapezoidal (largest access, tension-free closure, warrants steroid); Flapless (guided only, ≥2 mm KT)',
+            'Suturing Rule of 3\'s: 3 mm from flap margin, 3 mm between sutures, 3 mm tail beyond knot; throws = # of 0\'s (3-0=3, 4-0=4, 5-0=5)',
+            'Suture Choice: Glycolon (non-braided PGA/PCL, 1–2 mo) ideal day-to-day; Vicryl (3 wk), Chromic Gut (7–10 d), d-PTFE, Nylon; avoid Silk (wick effect)',
+            'Socket Types: Type 1 (intact); Type 2a/2b/2c (labial dehiscence → Ice Cone technique); Type 3 (bone + soft tissue recession); do NOT add antibiotics to bone graft (lowers pH)'
+          ],
+          sources: ['2 Day Cadaver Course PDF.pdf (pp. 47–68, 78–99, 147–155)', 'Implant Education Lecture Summary.pdf (pp. 1–2)'], protocolSuggestion: { title: 'Flap, Suturing & Socket Protocol', category: 'Surgical' }
+        };
+      }
+
+      if (q.includes('nobel') || q.includes('parallel') || q.includes('tiultra') || q.includes('cortical') || q.includes('tap')) {
+        return {
+          title: 'NobelParallel™ CC TiUltra™ Protocol',
+          text: 'Your NobelParallel CC TiUltra implants (Grade 4 titanium, TiUltra multi-zone anodized surface, Conical Connection) follow a bone-density-specific drill sequence with a strict 45 Ncm insertion cap:',
+          steps: [
+            'Platforms & Diameters: NP (Ø 3.75 mm), RP (Ø 4.3 & Ø 5.0 mm), WP (Ø 5.5 mm); Lengths 7–18 mm (WP up to 15 mm)',
+            'Initial Prep & Radiograph: Precision Drill (crestal start) → Ø 2.0 mm Twist Drill (drill true to length; implants are 0.5 mm shorter than stated) → Direction Indicator + PA Radiograph to verify angulation & depth',
+            'Twist Step Drills: Advance sequentially by bone density (D1 full width, D2–D3 ~0.7 mm narrower, D4 ~1.0 mm narrower)',
+            'Cortical Drill: Mandatory in medium and dense bone (D1–D3) to prevent crestal compression',
+            'Screw Tap: Mandatory in dense bone (D1) or thick cortical plates so the implant seats fully without exceeding 45 Ncm',
+            'Insertion Torque: Target 35–45 Ncm — CAUTION: NEVER exceed 45 Ncm on NobelParallel CC implants',
+            'Post-Op Radiograph: Take a final Post-Op CBCT or PA radiograph to verify implant placement and anatomical clearance',
+            'Restorative Torque: 35 Ncm for NP, RP, and WP straight abutments (15 Ncm for angled multi-unit screws); retorque after 10 min'
+          ],
+          sources: ['2 Day Cadaver Course PDF.pdf (pp. 129–140)', 'General Information to Know Related to Implant Surgery.pdf (p. 3)'], protocolSuggestion: { title: 'NobelParallel CC TiUltra Protocol', category: 'Surgical' }
+        };
+      }
+
+      if (q.includes('restorative') || q.includes('crown') || q.includes('scan') || q.includes('delivery') || (q.includes('torque') && !q.includes('insert') && !q.includes('nobel') && !q.includes('pads'))) {
+        return {
+          title: 'Restorative Criteria, Torque & Crown Delivery Protocol',
+          text: 'Your master restorative criteria prioritize screw-retained restorations whenever possible, with strict sulcus depth, torque, and occlusal control:',
+          steps: [
+            'Digital Scan Body: Remove healing cap, seat scan body, confirm seat on X-ray, scan quadrants + bite, pouch & label scan body, replace healing cap',
+            'Restorative Space: ≥5 mm for screw-retained; ≥8 mm for cement-retained; 3 mm sulcus 360° for bone-level (1 mm subgingival bevel for tissue-level)',
+            'Manufacturer Torque Specs: Straumann 35 Ncm, Nobel Straight 35 Ncm (Angled 15 Ncm), Zimmer/Keystone/BioHorizons 30 Ncm, Biomet 20 Ncm',
+            'Retorque Protocol: Wait 10 minutes after initial torque, then retorque prosthetic/abutment screw',
+            'Occlusion & Access: Leave single implant crown slightly out of occlusion in light MI & excursions; plug access with Teflon tape + ≥3 mm composite'
+          ],
+          sources: ['General Information to Know Related to Implant Surgery.pdf (pp. 1, 3)', '2 Day Cadaver Course PDF.pdf (pp. 122–126)', 'Your Master Restorative & Torque Notes'], protocolSuggestion: { title: 'Restorative & Delivery Protocol', category: 'Restorative' }
+        };
+      }
+
+      if (q.includes('pre-op') || q.includes('cbct') || q.includes('rescue') || q.includes('nerve') || q.includes('loop') || q.includes('bone height') || q.includes('mesio-distal') || q.includes('bucco-lingual')) {
+        return {
+          title: 'Pre-Op & CBCT Evaluation Protocol',
+          text: 'Panoramic radiographs are non-diagnostic for implants (3.9% of mandibles have an hourglass shape and 52%+ have lingual concavities). Verify these CBCT thresholds before surgery:',
+          steps: [
+            'Bone Height: ≥8 mm general; ≥10 mm in posterior mandible to keep a 2 mm safety zone above the IAN',
+            'Mental Nerve Anterior Loop: Present in 71% of patients (5% ≥5 mm) — start drilling ≥7–8 mm anterior to mental foramen',
+            'Bucco-Lingual Width: ≥7 mm (ensure ≥1.8–2.0 mm circumferential bone around the implant)',
+            'Mesio-Distal Space: ≥7 mm (6 mm exception for maxillary laterals & mandibular incisors with 3.0–3.2 mm implant)',
+            'Adjacent Spacing: ≥1.5 mm from natural tooth; ≥3.0 mm between adjacent implants',
+            'Interocclusal Restorative Space: ≥5 mm screw-retained, ≥8 mm cement-retained, 10–12 mm overdenture, 12–15 mm hybrid',
+            'Rescue Implant Planning: Choose primary implant so a rescue size fits — same Ø / next longer length (check apical clearance) OR same length / next wider Ø (check ≥1.8–2.0 mm bone)'
+          ],
+          sources: ['General Information to Know Related to Implant Surgery.pdf (pp. 1–2)', '2 Day Cadaver Course PDF.pdf (pp. 102, 167–177)'], protocolSuggestion: { title: 'CBCT Pre-Op Safety Protocol', category: 'Pre-Op & Risk' }
+        };
+      }
+
+      if (q.includes('pads') || q.includes('drill') || q.includes('density') || q.includes('d1') || q.includes('d4') || q.includes('torque') && q.includes('insert')) {
+        return {
+          title: 'PADS Surgical Principles & Bone Density Drilling',
+          text: 'Use the PADS mnemonic and bone-density undersizing rules to achieve predictable depth and primary stability without over-compressing bone:',
+          steps: [
+            'P (Position): Middle of ridge bucco-lingually (slightly lingual), aligned with central groove of adjacent teeth; ≥1.5–2 mm from tooth, ≥3 mm from implant',
+            'A (Angulation) & 2.0 mm Radiograph: 90° to bone / perpendicular to occlusal plane; take a PA radiograph with guide pin / direction indicator right after the 2.0 mm twist drill',
+            'D (Depth): Drill true to length (markings on twist & step drills are true measurement; implants are 0.5 mm shorter than stated); place equacrestal to 0.5–1 mm subcrestal and STOP',
+            'S (Stability): Measure torque after stopping at depth (~35 Ncm target; never sink deeper to chase torque; max 45 Ncm on Nobel Parallel)',
+            'D1 Hard Bone: Drill to same width as implant (consider tap/countersink)',
+            'D2–D3 Medium Bone: Drill ~0.7 mm narrower than implant',
+            'D4 Soft Bone: Drill ~1.0 mm narrower than implant',
+            'Post-Op Radiograph: Take a final Post-Op CBCT or PA radiograph after implant placement'
+          ],
+          sources: ['General Information to Know Related to Implant Surgery.pdf (pp. 2–4)', '2 Day Cadaver Course PDF.pdf (pp. 105–121, 134, 141)'], protocolSuggestion: { title: 'PADS & Bone Density Drilling', category: 'Surgical' }
+        };
+      }
+
+      if (q.includes('1-stage') || q.includes('2-stage') || q.includes('cover screw') || q.includes('healing abutment') || q.includes('stage')) {
+        return {
+          title: '1-Stage (Healing Abutment) vs 2-Stage (Cover Screw)',
+          text: 'Select 1-stage vs 2-stage based on primary stability, soft tissue, grafting, and patient compliance:',
+          steps: [
+            'Use 1-Stage Healing Abutment if: Primary stability ≥35 Ncm AND adequate keratinized tissue, good oral hygiene, good health, and compliant patient',
+            'Use 2-Stage Cover Screw if ANY apply: Primary stability <20 Ncm',
+            'Use 2-Stage Cover Screw if: GBR / membranes are used at the site',
+            'Use 2-Stage Cover Screw if: A removable prosthesis will exert pressure on the site',
+            'Use 2-Stage Cover Screw if: Lack of keratinized tissue (uncovery can develop KT) or poor hygiene/compliance/health'
+          ],
+          sources: ['General Information to Know Related to Implant Surgery.pdf (pp. 3–4)'], protocolSuggestion: { title: '1-Stage vs 2-Stage Decision Rule', category: 'Surgical' }
+        };
+      }
+
+      if (q.includes('open asa calculator')) {
+        document.getElementById('modal-asa').classList.remove('hidden');
+        updateAsaLivePreview();
+        return {
+          title: 'ASA & Red Flag Calculator Opened',
+          text: 'Select the patient\'s medical history, medications, and Rasner Red Flag items in the calculator modal, then click "Post ASA Assessment to Chat". You can also type a patient summary directly here (e.g., "ASA for smoker with HbA1c 8.4 and Fosamax").',
+          steps: [],
+          protocolSuggestion: null
+        };
+      }
+
+      if (q.includes('asa') || q.includes('hba1c') || q.includes('a1c') || q.includes('hypertension') || q.includes('htn') || q.includes('copd') || q.includes('asthma') || q.includes('smoker')) {
+        const res = parseAsaFromText(query);
+        const steps = [
+          `Estimated Classification: ${res.label}`,
+          `Dental Management Flag: ${res.trafficFlag}`,
+          ...res.reasons.map(r => `Finding: ${r}`),
+          res.needsReview
+            ? `Rasner Doctor Review REQUIRED: ${res.reviewFlags.join('; ')}`
+            : 'Rasner Screening Status: No automatic Doctor Review triggers detected (verify full med list & CBCT).',
+          res.level >= 3
+            ? 'Clinical Guidance: Medical consultation / physician clearance and Doctor Review required before implant surgery.'
+            : 'Clinical Guidance: Standard dental implant precautions; confirm vital signs & medication list on day of surgery.'
+        ];
+        return {
+          title: `ASA Assessment: ${res.label}`,
+          text: `Based on the medical history provided, here is the estimated ASA Physical Status and Rasner Institute screening status:`,
+          steps,
+          protocolSuggestion: null
+        };
+      }
+
+      if (q.includes('red flag') || q.includes('failure') || q.includes('medical') || q.includes('risk') || q.includes('rasner') || q.includes('screening') || q.includes('mronj') || q.includes('orn') || q.includes('diabetes') || q.includes('ssri') || q.includes('penicillin') || q.includes('vitamin') || q.includes('bruxism') || q.includes('methotrexate') || q.includes('prolia') || q.includes('reclast') || q.includes('fosamax') || q.includes('boniva') || q.includes('arthritis') || q.includes('opposing') || q.includes('posterior occlusion')) {
+        return {
+          title: 'Unified Medical Risk, Red Flags & Implant Failure Factors',
+          text: 'Combined Rasner Institute screening, ASA triggers, and systemic/local factors most likely to cause implant failure:',
+          steps: [
+            '10-Point Chairside Quick List: (1) HbA1c >7.5–8.0 or unknown; (2) Smoking/vaping (>10/day); (3) IV BP / Prolia / Reclast / oncology; (4) DOACs/dual blood thinners (plan modification); (5) Head/neck radiation (>50–60 Gy); (6) Steroids/biologics/chemo/transplant; (7) Active oral infection; (8) Uncontrolled perio; (9) Bruxism (immediate load/full arch); (10) Compliance/follow-through',
+            'Rasner Doctor Review Triggers: ASA III+ | Current smoker | HbA1c > 8.0 | Prolia, Reclast, or IV bisphosphonates | Severe bruxism/clenching | Previous implant failure | Active periodontal disease | Any suitability uncertainty',
+            'Top Implant Failure Risks: Penicillin allergy (3.1x failure, 10x immediate; avoid Clindamycin) | SSRIs (10.6% vs 4.6% non-integration) | Smoking/vaping | Uncontrolled diabetes | Uncontrolled perio | Low Vitamin D (40–60 ng/mL)',
+            'ORN & MRONJ Thresholds: Radiation <50 Gy favorable, >60 Gy high risk (wait ≥12 mo); Osteoporosis oral BP ≤0.05%, IV ≤0.02%, RANK-L 0.3%; Cancer IV zoledronate <5%, denosumab 0–6.9%',
+            'Compliance & Understanding: Confirm patient can return for multiple visits/maintenance, understands live educational program, required restorative treatment, and no guaranteed immediate load'
+          ],
+          sources: ['Implant Red Flag Form.docx (Rasner June 2026, pp. 1–3)', 'Institute Implant Red Flags May 2026.docx (pp. 1–2)', '2 Day Cadaver Course PDF.pdf (pp. 9–32)'], protocolSuggestion: { title: 'Unified Medical, Red Flags & Failure Risks', category: 'Pre-Op & Risk' }
+        };
+      }
+
+
+
+      if (q.includes('code') || q.includes('cdt') || q.includes('bill') || q.includes('d6010') || q.includes('graft')) {
+        return {
+          title: 'Implant & Grafting CDT Billing Codes',
+          category: 'Billing & Admin',
+          text: 'Here are the standard CDT codes from your Implant & Grafting reference sheet:',
+          steps: [
+            'D6010 — Single tooth implant placement',
+            'D7210, D7953, D4266 — Extraction & Socket Preservation (resorbable membrane)',
+            'D7210, D7953, D4267 — Extraction & Socket Preservation (non-resorbable membrane)',
+            'D6010, D7210, D6104, D4266 — Extraction and Immediate Implant (with bone grafting)'
+          ],
+          sources: ['Your Implant & Grafting CDT Reference Sheet'], protocolSuggestion: { title: 'CDT Implant & Grafting Codes', category: 'Billing & Admin' }
+        };
+      }
+
+      // Fallback helpful clinical router
+      return {
+        title: 'Implant Journey Assistant',
+        text: `I searched your clinical notes for "${query}". Here are the core checkpoints I can help you customize into a checklist or protocol—or try asking specifically about CBCT measurements, PADS drilling, 1-stage vs 2-stage, MRONJ/ORN/HbA1c risk flags, crown delivery, or CDT codes.`,
+        steps: [
+          'Verify CBCT bone height (≥8 mm / ≥10 mm post mandible), width (≥7 mm), and nerve safety (2 mm IAN, 7–8 mm mental loop)',
+          'Apply PADS (Position, Angulation, Depth true to length / implant 0.5 mm shorter, Stability 35–45 Ncm)',
+          'Use throat pack / C-Sponge and raise full-thickness flap for visibility & irrigation',
+          'Confirm restorative space (≥5 mm screw-retained, ≥8 mm cement-retained) and torque + 10-min retorque'
+        ],
+        protocolSuggestion: null
+      };
+    }
+
+    // --- Rendering Functions ---
+    function renderAll() {
+      renderHeaderCase();
+      renderMobileTabs();
+      renderWorkspaceTabs();
+      renderChat();
+      renderChecklists();
+      renderProtocols();
+      renderCaseLogs();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderHeaderCase() {
+      const el = document.getElementById('header-case-summary');
+      if (!state.caseParams) {
+        el.textContent = 'No active case parameters — click "Case Setup" to customize drill & safety calculations';
+        return;
+      }
+      const p = state.caseParams;
+      el.textContent = `Active Case: ${p.site || 'Site TBD'} • ${p.diameter}×${p.length} mm • ${p.density} bone • ${p.restoration}`;
+    }
+
+    function renderMobileTabs() {
+      const chatPanel = document.getElementById('panel-chat');
+      const wsPanel = document.getElementById('panel-workspace');
+      const btnChat = document.getElementById('mobile-tab-chat');
+      const btnWs = document.getElementById('mobile-tab-workspace');
+
+      if (state.activeMobileTab === 'chat') {
+        chatPanel.classList.remove('hidden');
+        chatPanel.classList.add('flex');
+        wsPanel.classList.add('hidden');
+        wsPanel.classList.remove('flex');
+        btnChat.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-teal-600 text-white transition';
+        btnWs.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-slate-100 text-slate-700 transition';
+      } else {
+        wsPanel.classList.remove('hidden');
+        wsPanel.classList.add('flex');
+        chatPanel.classList.add('hidden');
+        chatPanel.classList.remove('flex');
+        btnWs.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-teal-600 text-white transition';
+        btnChat.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-slate-100 text-slate-700 transition';
+      }
+      // On lg+ screens, Tailwind lg:flex overrides hidden
+      wsPanel.classList.add('lg:flex');
+      chatPanel.classList.add('lg:flex');
+    }
+
+    function renderWorkspaceTabs() {
+      const tab = state.activeWsTab;
+      const isCl = tab === 'checklists';
+      const isPr = tab === 'protocols';
+      const isLog = tab === 'caselog';
+
+      document.getElementById('view-checklists').classList.toggle('hidden', !isCl);
+      document.getElementById('view-protocols').classList.toggle('hidden', !isPr);
+      document.getElementById('view-caselog').classList.toggle('hidden', !isLog);
+
+      document.getElementById('btn-new-checklist').classList.toggle('hidden', !isCl);
+      document.getElementById('btn-new-protocol').classList.toggle('hidden', !isPr);
+      document.getElementById('btn-new-caselog').classList.toggle('hidden', !isLog);
+
+      const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5';
+      const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+
+      document.getElementById('ws-tab-checklists').className = isCl ? activeCls : idleCls;
+      document.getElementById('ws-tab-protocols').className = isPr ? activeCls : idleCls;
+      document.getElementById('ws-tab-caselog').className = isLog ? activeCls : idleCls;
+
+      document.getElementById('badge-checklist-count').textContent = state.checklists.length;
+      document.getElementById('badge-protocol-count').textContent = state.protocols.length;
+      document.getElementById('badge-caselog-count').textContent = (state.caseLogs || []).length;
+    }
+
+    function renderChat() {
+      const container = document.getElementById('chat-messages');
+      container.innerHTML = state.messages.map(m => {
+        if (m.role === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[85%] rounded-2xl rounded-br-sm bg-teal-600 text-white px-4 py-2.5 text-sm shadow-xs">
+                ${escapeHtml(m.text)}
+              </div>
+            </div>
+          `;
+        }
+        const stepsHtml = (m.steps && m.steps.length)
+          ? `<ul class="mt-2.5 space-y-1.5 text-xs text-slate-700">
+              ${m.steps.map(s => `
+                <li class="flex items-start gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-teal-500 mt-1.5 shrink-0"></span>
+                  <span>${escapeHtml(s)}</span>
+                </li>`).join('')}
+             </ul>`
+          : '';
+
+        const hasActions = (m.steps && m.steps.length) || m.canLogCase;
+        const actionsHtml = hasActions
+          ? `<div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap gap-2">
+              ${(m.steps && m.steps.length) ? `
+              <button type="button" data-msg-id="${m.id}" class="btn-add-to-cl inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition">
+                <i data-lucide="list-plus" class="w-3.5 h-3.5"></i>
+                Add Steps to Checklist
+              </button>` : ''}
+              ${m.protocolSuggestion ? `
+              <button type="button" data-msg-id="${m.id}" class="btn-save-proto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                Save as Protocol
+              </button>` : ''}
+              ${m.canLogCase ? `
+              <button type="button" class="btn-chat-open-log inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">
+                <i data-lucide="clipboard-pen" class="w-3.5 h-3.5"></i>
+                + Log New Case
+              </button>` : ''}
+            </div>`
+          : '';
+
+        const sourcesHtml = (m.sources && m.sources.length)
+          ? `<div class="mt-2.5 pt-2 border-t border-slate-200/70 text-[11px] text-slate-500">
+              <span class="font-semibold text-slate-600">Sources:</span> ${m.sources.map(src => escapeHtml(src)).join(' • ')}
+            </div>`
+          : '';
+
+        return `
+          <div class="flex items-start gap-2.5">
+            <div class="w-7 h-7 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            </div>
+            <div class="max-w-[90%] rounded-2xl rounded-tl-sm bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-800">
+              ${m.title ? `<div class="font-semibold text-slate-900 mb-1">${escapeHtml(m.title)}</div>` : ''}
+              <p class="text-xs sm:text-sm leading-relaxed text-slate-700">${escapeHtml(m.text)}</p>
+              ${stepsHtml}
+              ${sourcesHtml}
+              ${actionsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function renderChecklists() {
+      const tabsEl = document.getElementById('checklist-tabs');
+      let active = state.checklists.find(c => c.id === state.activeChecklistId);
+      if (!active) {
+        active = state.checklists[0];
+        state.activeChecklistId = active.id;
+      }
+
+      tabsEl.innerHTML = state.checklists.map(c => {
+        const doneCount = c.items.filter(i => i.done).length;
+        const isActive = c.id === active.id;
+        return `
+          <button type="button" data-cl-id="${c.id}"
+            class="cl-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
+              isActive
+                ? 'bg-teal-600 text-white shadow-xs'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }">
+            <span>${escapeHtml(c.title)}</span>
+            <span class="text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-teal-700 text-teal-50' : 'bg-white text-slate-600'}">
+              ${doneCount}/${c.items.length}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('active-checklist-title').textContent = active.title;
+      document.getElementById('active-checklist-desc').textContent = active.description || '';
+      document.getElementById('btn-delete-checklist').classList.toggle('hidden', !active.custom);
+
+      const total = active.items.length;
+      const done = active.items.filter(i => i.done).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('checklist-progress-bar').style.width = `${pct}%`;
+      document.getElementById('checklist-progress-text').textContent = `${done} / ${total} (${pct}%)`;
+
+      const itemsEl = document.getElementById('checklist-items');
+      if (!active.items.length) {
+        itemsEl.innerHTML = `
+          <div class="text-center py-10 text-xs text-slate-400">
+            No steps yet. Add a step below or click "+ Add Steps to Checklist" in chat.
+          </div>`;
+        return;
+      }
+
+      itemsEl.innerHTML = active.items.map(item => `
+        <div class="group flex items-start gap-3 p-3 rounded-xl bg-white border ${item.done ? 'border-teal-200 bg-teal-50/30' : 'border-slate-200'} hover:border-slate-300 transition">
+          <input type="checkbox" data-item-id="${item.id}" ${item.done ? 'checked' : ''}
+            class="cl-checkbox mt-0.5 w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer shrink-0" />
+          <span class="flex-1 text-xs sm:text-sm leading-relaxed ${item.done ? 'line-through text-slate-400' : 'text-slate-800'}">
+            ${escapeHtml(item.text)}
+          </span>
+          <button type="button" data-item-id="${item.id}" title="Remove step"
+            class="btn-del-item opacity-0 group-hover:opacity-100 p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderProtocols() {
+      const query = (document.getElementById('protocol-search').value || '').toLowerCase().trim();
+      const filtered = state.protocols.filter(p => {
+        if (!query) return true;
+        return p.title.toLowerCase().includes(query)
+          || p.category.toLowerCase().includes(query)
+          || p.lines.some(l => l.toLowerCase().includes(query));
+      });
+
+      const listEl = document.getElementById('protocols-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">No protocols match "${escapeHtml(query)}".</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(p => `
+        <div class="rounded-xl bg-white border border-slate-200 p-4 shadow-2xs">
+          <div class="flex items-start justify-between gap-2 mb-2.5">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-200 mb-1">
+                ${escapeHtml(p.category)}
+              </span>
+              <h3 class="text-sm font-semibold text-slate-900">${escapeHtml(p.title)}</h3>
+            </div>
+            <div class="no-print flex items-center gap-1 shrink-0">
+              <button type="button" data-proto-id="${p.id}" title="Ask chatbot about this protocol"
+                class="btn-proto-chat p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition">
+                <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-proto-id="${p.id}" title="Edit protocol"
+                class="btn-proto-edit p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-proto-id="${p.id}" title="Delete protocol"
+                class="btn-proto-del p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <ul class="space-y-1.5 text-xs text-slate-700">
+            ${p.lines.map(l => `
+              <li class="flex items-start gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0"></span>
+                <span>${escapeHtml(l)}</span>
+              </li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+    }
+
+    function renderCaseLogs() {
+      const logs = state.caseLogs || [];
+      const q = (document.getElementById('caselog-search').value || '').toLowerCase().trim();
+      const filter = document.getElementById('caselog-filter').value;
+
+      const torques = logs.map(l => parseFloat(l.torque)).filter(n => !isNaN(n) && n > 0);
+      const avgTorque = torques.length ? (torques.reduce((a, b) => a + b, 0) / torques.length).toFixed(0) : '—';
+      const varianceCount = logs.filter(l => l.outcome === 'variance').length;
+      document.getElementById('caselog-stats').textContent = `${logs.length} case(s) • ${varianceCount} variance(s) • Avg Torque: ${avgTorque} Ncm`;
+
+      const filtered = logs.filter(l => {
+        if (filter !== 'all' && l.outcome !== filter) return false;
+        if (!q) return true;
+        return [l.site, l.diameter, l.length, l.density, l.stage, l.expected, l.actual, l.takeaway]
+          .some(v => (v || '').toLowerCase().includes(q));
+      });
+
+      const listEl = document.getElementById('caselog-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">
+          ${logs.length ? 'No logged cases match your filter.' : 'No cases logged yet. Click "+ Log Case" to record your first surgery (expected vs. what happened).'}
+        </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(l => {
+        const isVar = l.outcome === 'variance';
+        const badgeCls = isVar ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200';
+        const badgeTxt = isVar ? 'Variance / Lesson' : 'Matched Expected';
+        return `
+          <div class="rounded-xl bg-white border border-slate-200 p-4 shadow-2xs space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-sm font-semibold text-slate-900">Site ${escapeHtml(l.site)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">Ø${escapeHtml(l.diameter)}×${escapeHtml(l.length)} mm • ${escapeHtml(l.density)}</span>
+                ${l.torque ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-200">${escapeHtml(l.torque)} Ncm</span>` : ''}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeCls}">${badgeTxt}</span>
+                <span class="text-[11px] text-slate-400">${escapeHtml(l.date || '')}</span>
+              </div>
+              <div class="no-print flex items-center gap-1 shrink-0">
+                <button type="button" data-log-id="${l.id}" title="Discuss case in chat"
+                  class="btn-log-chat p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition">
+                  <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-log-id="${l.id}" title="Edit case log"
+                  class="btn-log-edit p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-log-id="${l.id}" title="Delete case log"
+                  class="btn-log-del p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(l.stage || '')}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">Expected</div>
+                <p class="text-slate-700 leading-relaxed">${escapeHtml(l.expected)}</p>
+              </div>
+              <div class="p-2.5 rounded-lg ${isVar ? 'bg-amber-50/50 border-amber-200' : 'bg-emerald-50/40 border-emerald-200'} border">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">What Happened</div>
+                <p class="text-slate-700 leading-relaxed">${escapeHtml(l.actual)}</p>
+              </div>
+            </div>
+            ${l.takeaway ? `
+              <div class="p-2.5 rounded-lg bg-teal-50/60 border border-teal-200 text-xs text-teal-900">
+                <span class="font-semibold">Protocol Fine-Tune:</span> ${escapeHtml(l.takeaway)}
+              </div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- Event Handlers ---
+    function handleSendMessage(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      state.messages.push({ id: 'u_' + Date.now(), role: 'user', text: trimmed });
+      const reply = generateBotResponse(trimmed);
+      state.messages.push({ id: 'a_' + (Date.now() + 1), role: 'assistant', ...reply });
+      saveState();
+      renderChat();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const val = input.value;
+      input.value = '';
+      handleSendMessage(val);
+    });
+
+    document.getElementById('chat-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('chat-form').dispatchEvent(new Event('submit'));
+      }
+    });
+
+    document.getElementById('quick-chips').addEventListener('click', e => {
+      const btn = e.target.closest('.quick-chip');
+      if (!btn) return;
+      handleSendMessage(btn.dataset.prompt);
+    });
+
+    document.getElementById('btn-clear-chat').addEventListener('click', () => {
+      state.messages = [DEFAULT_STATE.messages[0]];
+      saveState();
+      renderChat();
+      if (window.lucide) window.lucide.createIcons();
+      showToast('Chat cleared');
+    });
+
+    // Chat action buttons (Add to Checklist / Save as Protocol / Open Case Log)
+    document.getElementById('chat-messages').addEventListener('click', e => {
+      if (e.target.closest('.btn-chat-open-log')) {
+        openCaseLogModal();
+        return;
+      }
+      const addBtn = e.target.closest('.btn-add-to-cl');
+      if (addBtn) {
+        const msg = state.messages.find(m => m.id === addBtn.dataset.msgId);
+        const activeCl = state.checklists.find(c => c.id === state.activeChecklistId);
+        if (msg && msg.steps && activeCl) {
+          let added = 0;
+          msg.steps.forEach((step, idx) => {
+            if (!activeCl.items.some(i => i.text === step)) {
+              activeCl.items.push({ id: 'step_' + Date.now() + '_' + idx, text: step, done: false });
+              added++;
+            }
+          });
+          state.activeWsTab = 'checklists';
+          saveState();
+          renderAll();
+          showToast(added ? `Added ${added} step(s) to "${activeCl.title}"` : 'Steps already in checklist');
+        }
+        return;
+      }
+
+      const saveBtn = e.target.closest('.btn-save-proto');
+      if (saveBtn) {
+        const msg = state.messages.find(m => m.id === saveBtn.dataset.msgId);
+        if (msg && msg.steps && msg.protocolSuggestion) {
+          state.protocols.unshift({
+            id: 'p_' + Date.now(),
+            title: msg.protocolSuggestion.title,
+            category: msg.protocolSuggestion.category || 'Surgical',
+            lines: msg.steps
+          });
+          state.activeWsTab = 'protocols';
+          saveState();
+          renderAll();
+          showToast(`Saved protocol "${msg.protocolSuggestion.title}"`);
+        }
+      }
+    });
+
+    // Mobile & Workspace tabs
+    document.getElementById('mobile-tab-chat').addEventListener('click', () => {
+      state.activeMobileTab = 'chat';
+      renderMobileTabs();
+    });
+    document.getElementById('mobile-tab-workspace').addEventListener('click', () => {
+      state.activeMobileTab = 'workspace';
+      renderMobileTabs();
+    });
+    document.getElementById('ws-tab-checklists').addEventListener('click', () => {
+      state.activeWsTab = 'checklists';
+      saveState();
+      renderWorkspaceTabs();
+    });
+    document.getElementById('ws-tab-protocols').addEventListener('click', () => {
+      state.activeWsTab = 'protocols';
+      saveState();
+      renderWorkspaceTabs();
+    });
+    document.getElementById('ws-tab-caselog').addEventListener('click', () => {
+      state.activeWsTab = 'caselog';
+      saveState();
+      renderWorkspaceTabs();
+    });
+
+    document.getElementById('caselog-search').addEventListener('input', () => {
+      renderCaseLogs();
+      if (window.lucide) window.lucide.createIcons();
+    });
+    document.getElementById('caselog-filter').addEventListener('change', () => {
+      renderCaseLogs();
+      if (window.lucide) window.lucide.createIcons();
+    });
+    document.getElementById('btn-analyze-patterns').addEventListener('click', () => {
+      state.activeMobileTab = 'chat';
+      renderMobileTabs();
+      handleSendMessage('Analyze patterns in my case log (expected vs what happened)');
+    });
+
+    function openCaseLogModal() {
+      document.getElementById('modal-caselog-title').textContent = 'Log Surgical Case';
+      document.getElementById('cl-edit-id').value = '';
+      document.getElementById('form-caselog').reset();
+      document.getElementById('cl-date').value = new Date().toISOString().slice(0, 10);
+      if (state.caseParams) {
+        document.getElementById('cl-site').value = state.caseParams.site || '';
+        document.getElementById('cl-diameter').value = state.caseParams.diameter || '4.3';
+        document.getElementById('cl-length').value = state.caseParams.length || '10.0';
+        document.getElementById('cl-density').value = state.caseParams.density || 'D2';
+      }
+      document.getElementById('modal-caselog').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-new-caselog').addEventListener('click', openCaseLogModal);
+
+    document.getElementById('form-caselog').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('cl-edit-id').value;
+      const entry = {
+        id: editId || ('log_' + Date.now()),
+        date: document.getElementById('cl-date').value,
+        site: document.getElementById('cl-site').value.trim(),
+        outcome: document.getElementById('cl-outcome').value,
+        diameter: document.getElementById('cl-diameter').value,
+        length: document.getElementById('cl-length').value,
+        density: document.getElementById('cl-density').value,
+        torque: document.getElementById('cl-torque').value.trim(),
+        stage: document.getElementById('cl-stage').value,
+        expected: document.getElementById('cl-expected').value.trim(),
+        actual: document.getElementById('cl-actual').value.trim(),
+        takeaway: document.getElementById('cl-takeaway').value.trim()
+      };
+      if (editId) {
+        const idx = state.caseLogs.findIndex(x => x.id === editId);
+        if (idx !== -1) state.caseLogs[idx] = entry;
+      } else {
+        state.caseLogs.unshift(entry);
+      }
+      document.getElementById('modal-caselog').classList.add('hidden');
+      saveState();
+      renderAll();
+      showToast(`Saved case log for ${entry.site}`);
+    });
+
+    document.getElementById('caselog-list').addEventListener('click', e => {
+      const chatBtn = e.target.closest('.btn-log-chat');
+      if (chatBtn) {
+        const l = state.caseLogs.find(x => x.id === chatBtn.dataset.logId);
+        if (l) {
+          state.activeMobileTab = 'chat';
+          renderMobileTabs();
+          state.messages.push({ id: 'u_' + Date.now(), role: 'user', text: `Review my case log for Site ${l.site} (${l.diameter}×${l.length} ${l.density})` });
+          state.messages.push({
+            id: 'a_' + (Date.now() + 1),
+            role: 'assistant',
+            title: `Case Reflection — Site ${l.site} (${l.torque ? l.torque + ' Ncm' : l.density})`,
+            text: `Here is your logged comparison for Site ${l.site}:`,
+            steps: [
+              `Plan / Expected: ${l.expected}`,
+              `What Happened: ${l.actual}`,
+              ...(l.takeaway ? [`Protocol Fine-Tune: ${l.takeaway}`] : [])
+            ],
+            protocolSuggestion: l.takeaway ? { title: `Site ${l.site} Protocol Lesson`, category: 'Surgical' } : null
+          });
+          saveState();
+          renderChat();
+          if (window.lucide) window.lucide.createIcons();
+        }
+        return;
+      }
+      const editBtn = e.target.closest('.btn-log-edit');
+      if (editBtn) {
+        const l = state.caseLogs.find(x => x.id === editBtn.dataset.logId);
+        if (l) {
+          document.getElementById('modal-caselog-title').textContent = 'Edit Surgical Case';
+          document.getElementById('cl-edit-id').value = l.id;
+          document.getElementById('cl-date').value = l.date || '';
+          document.getElementById('cl-site').value = l.site || '';
+          document.getElementById('cl-outcome').value = l.outcome || 'matched';
+          document.getElementById('cl-diameter').value = l.diameter || '4.3';
+          document.getElementById('cl-length').value = l.length || '10.0';
+          document.getElementById('cl-density').value = l.density || 'D2';
+          document.getElementById('cl-torque').value = l.torque || '';
+          document.getElementById('cl-stage').value = l.stage || '1-Stage (Healing Abutment)';
+          document.getElementById('cl-expected').value = l.expected || '';
+          document.getElementById('cl-actual').value = l.actual || '';
+          document.getElementById('cl-takeaway').value = l.takeaway || '';
+          document.getElementById('modal-caselog').classList.remove('hidden');
+        }
+        return;
+      }
+      const delBtn = e.target.closest('.btn-log-del');
+      if (delBtn) {
+        state.caseLogs = state.caseLogs.filter(x => x.id !== delBtn.dataset.logId);
+        saveState();
+        renderAll();
+        showToast('Case log deleted');
+      }
+    });
+
+    // Checklist interactions
+    document.getElementById('checklist-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('.cl-tab');
+      if (!btn) return;
+      state.activeChecklistId = btn.dataset.clId;
+      saveState();
+      renderChecklists();
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+    document.getElementById('checklist-items').addEventListener('change', e => {
+      if (!e.target.classList.contains('cl-checkbox')) return;
+      const cl = state.checklists.find(c => c.id === state.activeChecklistId);
+      const item = cl && cl.items.find(i => i.id === e.target.dataset.itemId);
+      if (item) {
+        item.done = e.target.checked;
+        saveState();
+        renderChecklists();
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
+
+    document.getElementById('checklist-items').addEventListener('click', e => {
+      const delBtn = e.target.closest('.btn-del-item');
+      if (!delBtn) return;
+      const cl = state.checklists.find(c => c.id === state.activeChecklistId);
+      if (cl) {
+        cl.items = cl.items.filter(i => i.id !== delBtn.dataset.itemId);
+        saveState();
+        renderChecklists();
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
+
+    document.getElementById('add-item-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('new-item-input');
+      const text = input.value.trim();
+      if (!text) return;
+      const cl = state.checklists.find(c => c.id === state.activeChecklistId);
+      if (cl) {
+        cl.items.push({ id: 'item_' + Date.now(), text, done: false });
+        input.value = '';
+        saveState();
+        renderChecklists();
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
+
+    document.getElementById('btn-reset-checks').addEventListener('click', () => {
+      const cl = state.checklists.find(c => c.id === state.activeChecklistId);
+      if (cl) {
+        cl.items.forEach(i => { i.done = false; });
+        saveState();
+        renderChecklists();
+        if (window.lucide) window.lucide.createIcons();
+        showToast(`Reset checks for "${cl.title}"`);
+      }
+    });
+
+    document.getElementById('btn-delete-checklist').addEventListener('click', () => {
+      const cl = state.checklists.find(c => c.id === state.activeChecklistId);
+      if (cl && cl.custom) {
+        state.checklists = state.checklists.filter(c => c.id !== cl.id);
+        state.activeChecklistId = state.checklists[0].id;
+        saveState();
+        renderAll();
+        showToast(`Deleted "${cl.title}"`);
+      }
+    });
+
+    // Protocols interactions
+    document.getElementById('protocol-search').addEventListener('input', () => {
+      renderProtocols();
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+    document.getElementById('protocols-list').addEventListener('click', e => {
+      const chatBtn = e.target.closest('.btn-proto-chat');
+      if (chatBtn) {
+        const p = state.protocols.find(x => x.id === chatBtn.dataset.protoId);
+        if (p) {
+          state.activeMobileTab = 'chat';
+          renderMobileTabs();
+          handleSendMessage(`Tell me about ${p.title}`);
+        }
+        return;
+      }
+
+      const editBtn = e.target.closest('.btn-proto-edit');
+      if (editBtn) {
+        const p = state.protocols.find(x => x.id === editBtn.dataset.protoId);
+        if (p) {
+          document.getElementById('modal-protocol-title').textContent = 'Edit Clinical Protocol';
+          document.getElementById('proto-edit-id').value = p.id;
+          document.getElementById('proto-title').value = p.title;
+          document.getElementById('proto-category').value = p.category;
+          document.getElementById('proto-lines').value = p.lines.join('\n');
+          document.getElementById('modal-protocol').classList.remove('hidden');
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest('.btn-proto-del');
+      if (delBtn) {
+        state.protocols = state.protocols.filter(x => x.id !== delBtn.dataset.protoId);
+        saveState();
+        renderAll();
+        showToast('Protocol removed');
+      }
+    });
+
+    // Modals
+    document.querySelectorAll('.close-modal').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('modal-case').classList.add('hidden');
+        document.getElementById('modal-asa').classList.add('hidden');
+        document.getElementById('modal-checklist').classList.add('hidden');
+        document.getElementById('modal-protocol').classList.add('hidden');
+        document.getElementById('modal-caselog').classList.add('hidden');
+        document.getElementById('modal-auth').classList.add('hidden');
+      });
+    });
+
+    document.getElementById('btn-case-setup').addEventListener('click', () => {
+      if (state.caseParams) {
+        document.getElementById('case-site').value = state.caseParams.site || '';
+        document.getElementById('case-region').value = state.caseParams.region || 'post_mand';
+        document.getElementById('case-diameter').value = state.caseParams.diameter || '4.3';
+        document.getElementById('case-length').value = state.caseParams.length || '10.0';
+        document.getElementById('case-density').value = state.caseParams.density || 'D2';
+        document.getElementById('case-restoration').value = state.caseParams.restoration || 'screw';
+      }
+      document.getElementById('modal-case').classList.remove('hidden');
+    });
+
+    document.getElementById('form-case-setup').addEventListener('submit', e => {
+      e.preventDefault();
+      state.caseParams = {
+        site: document.getElementById('case-site').value.trim(),
+        region: document.getElementById('case-region').value,
+        diameter: document.getElementById('case-diameter').value,
+        length: document.getElementById('case-length').value,
+        density: document.getElementById('case-density').value,
+        restoration: document.getElementById('case-restoration').value
+      };
+      document.getElementById('modal-case').classList.add('hidden');
+      saveState();
+      renderHeaderCase();
+      handleSendMessage('Calculate drill protocol for my active case');
+      showToast('Case parameters saved');
+    });
+
+    document.getElementById('btn-new-checklist').addEventListener('click', () => {
+      document.getElementById('form-new-checklist').reset();
+      document.getElementById('modal-checklist').classList.remove('hidden');
+    });
+
+    document.getElementById('form-new-checklist').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('new-cl-title').value.trim();
+      const desc = document.getElementById('new-cl-desc').value.trim();
+      const lines = document.getElementById('new-cl-steps').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const id = 'cl_' + Date.now();
+      state.checklists.push({
+        id,
+        title,
+        description: desc || 'Custom clinical checklist',
+        custom: true,
+        items: lines.map((text, idx) => ({ id: id + '_' + idx, text, done: false }))
+      });
+      state.activeChecklistId = id;
+      document.getElementById('modal-checklist').classList.add('hidden');
+      saveState();
+      renderAll();
+      showToast(`Created checklist "${title}"`);
+    });
+
+    document.getElementById('btn-new-protocol').addEventListener('click', () => {
+      document.getElementById('modal-protocol-title').textContent = 'New Clinical Protocol';
+      document.getElementById('proto-edit-id').value = '';
+      document.getElementById('form-protocol').reset();
+      document.getElementById('modal-protocol').classList.remove('hidden');
+    });
+
+    document.getElementById('form-protocol').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('proto-edit-id').value;
+      const title = document.getElementById('proto-title').value.trim();
+      const category = document.getElementById('proto-category').value;
+      const lines = document.getElementById('proto-lines').value.split('\n').map(s => s.trim()).filter(Boolean);
+
+      if (editId) {
+        const existing = state.protocols.find(p => p.id === editId);
+        if (existing) {
+          existing.title = title;
+          existing.category = category;
+          existing.lines = lines;
+        }
+      } else {
+        state.protocols.unshift({ id: 'p_' + Date.now(), title, category, lines });
+      }
+      document.getElementById('modal-protocol').classList.add('hidden');
+      saveState();
+      renderAll();
+      showToast(`Saved protocol "${title}"`);
+    });
+
+    // Export Markdown
+    document.getElementById('btn-export-md').addEventListener('click', () => {
+      const mdParts = ['# Implant Placement Journey — Protocols & Checklists\n'];
+      state.checklists.forEach(c => {
+        mdParts.push(`## Checklist: ${c.title}`);
+        c.items.forEach(i => mdParts.push(`- [${i.done ? 'x' : ' '}] ${i.text}`));
+        mdParts.push('');
+      });
+      state.protocols.forEach(p => {
+        mdParts.push(`## Protocol: ${p.title} (${p.category})`);
+        p.lines.forEach(l => mdParts.push(`- ${l}`));
+        mdParts.push('');
+      });
+      (state.caseLogs || []).forEach(l => {
+        mdParts.push(`## Case Log: Site ${l.site} (${l.date || ''}) — Ø${l.diameter}×${l.length} ${l.density} | ${l.torque || '?'} Ncm`);
+        mdParts.push(`- Expected: ${l.expected}`);
+        mdParts.push(`- What Happened: ${l.actual}`);
+        if (l.takeaway) mdParts.push(`- Protocol Fine-Tune: ${l.takeaway}`);
+        mdParts.push('');
+      });
+      const md = mdParts.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).then(() => showToast('Copied all protocols & checklists as Markdown')).catch(() => fallbackCopy(md));
+      } else {
+        fallbackCopy(md);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied all protocols & checklists as Markdown');
+      } catch (e) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(ta);
+    }
+
+    document.getElementById('btn-restore-defaults').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      renderAll();
+      showToast('Restored default protocols & checklists');
+    });
+
+    function getAsaModalData() {
+      return {
+        smoking: document.getElementById('asa-smoking').value,
+        diabetes: document.getElementById('asa-diabetes').value,
+        cardio: document.getElementById('asa-cardio').value,
+        systemic: document.getElementById('asa-systemic').value,
+        meds: document.getElementById('asa-meds').value,
+        bruxism: document.getElementById('asa-bruxism').checked,
+        prevFail: document.getElementById('asa-prev-fail').checked,
+        perio: document.getElementById('asa-perio').checked,
+        uncertain: document.getElementById('asa-uncertain').checked,
+        pcnAllergy: document.getElementById('asa-pcn').checked,
+        ssri: document.getElementById('asa-ssri').checked,
+        anticoag: document.getElementById('asa-anticoag').checked,
+        radiation: document.getElementById('asa-radiation').checked,
+        compliance: document.getElementById('asa-compliance').checked,
+        capacity: document.getElementById('asa-capacity').value,
+        anxiety: document.getElementById('asa-anxiety').checked,
+        pregnant: document.getElementById('asa-pregnant').checked,
+        emergency: document.getElementById('asa-emergency').checked,
+        notes: (document.getElementById('asa-notes').value || '').trim()
+      };
+    }
+
+    function evaluateCombinedAsa(data) {
+      const base = evaluateAsaData(data);
+      if (!data.notes) return base;
+      const parsed = parseAsaFromText(data.notes);
+      const level = Math.max(base.level, parsed.level);
+      const roman = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' }[level];
+      const modSuffix = (data.pregnant ? '-P' : '') + (data.emergency ? '-E' : '');
+      const trafficMap = {
+        1: 'Green Flag — Standard dental care; usually no medical consult needed',
+        2: 'Yellow Flag — Proceed with caution; consider stress reduction / medical consult',
+        3: 'Yellow-Strong Flag — Extreme caution, stress reduction protocol & medical consult required',
+        4: 'Red Flag — Postpone elective dental/implant care until improved to ≥ASA III'
+      };
+      const baseTitles = {
+        1: 'Normal Healthy Patient',
+        2: 'Mild–Moderate Systemic Disease',
+        3: 'Moderate–Severe Systemic Disease (Limits Activity)',
+        4: 'Severe Disease (Constant Threat to Life)'
+      };
+      const reasons = Array.from(new Set([
+        ...base.reasons.filter(r => r !== 'No systemic disease or red flags reported.'),
+        ...parsed.reasons.filter(r => r !== 'No systemic disease or red flags reported.')
+      ]));
+      const reviewFlags = Array.from(new Set([...base.reviewFlags, ...parsed.reviewFlags]));
+      const failureRisks = Array.from(new Set([...base.failureRisks, ...parsed.failureRisks]));
+      if (level >= 3 && !reviewFlags.some(f => f.includes('ASA'))) {
+        reviewFlags.unshift(`ASA ${level === 3 ? 'III' : 'IV'} status`);
+      }
+      return {
+        level,
+        label: `ASA ${roman}${modSuffix} — ${baseTitles[level]}`,
+        trafficFlag: trafficMap[level],
+        reasons: reasons.length ? reasons : ['No systemic disease or red flags reported.'],
+        reviewFlags,
+        failureRisks,
+        needsReview: reviewFlags.length > 0
+      };
+    }
+
+    function updateAsaLivePreview() {
+      const res = evaluateCombinedAsa(getAsaModalData());
+      const banner = document.getElementById('asa-live-banner');
+      document.getElementById('asa-live-grade').textContent = res.label;
+      document.getElementById('asa-live-review').textContent = res.needsReview ? 'Doctor Review Required' : 'Standard Protocol';
+      document.getElementById('asa-live-reasons').textContent = res.needsReview
+        ? `Triggered flags: ${res.reviewFlags.join(' • ')}`
+        : res.reasons.join(' • ');
+
+      if (res.level >= 3 || res.needsReview) {
+        banner.className = 'p-3 rounded-xl border bg-rose-50 border-rose-200 text-rose-900';
+      } else if (res.level === 2) {
+        banner.className = 'p-3 rounded-xl border bg-amber-50 border-amber-200 text-amber-900';
+      } else {
+        banner.className = 'p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900';
+      }
+    }
+
+    document.getElementById('btn-asa-calc').addEventListener('click', () => {
+      updateAsaLivePreview();
+      document.getElementById('modal-asa').classList.remove('hidden');
+    });
+
+    document.querySelectorAll('.asa-input').forEach(el => {
+      el.addEventListener('change', updateAsaLivePreview);
+      el.addEventListener('input', updateAsaLivePreview);
+    });
+
+    document.getElementById('btn-asa-reset').addEventListener('click', () => {
+      document.getElementById('form-asa-calc').reset();
+      updateAsaLivePreview();
+    });
+
+    document.getElementById('form-asa-calc').addEventListener('submit', e => {
+      e.preventDefault();
+      const data = getAsaModalData();
+      const res = evaluateCombinedAsa(data);
+      document.getElementById('modal-asa').classList.add('hidden');
+      state.activeMobileTab = 'chat';
+      renderMobileTabs();
+      const steps = [
+        `Classification: ${res.label}`,
+        `Dental Management Flag: ${res.trafficFlag}`,
+        ...res.reasons.map(r => `Medical Finding: ${r}`),
+        ...(res.failureRisks.length ? [`Implant Failure Risk Factors: ${res.failureRisks.join('; ')}`] : []),
+        res.needsReview
+          ? `Doctor Review REQUIRED: ${res.reviewFlags.join('; ')}`
+          : 'Rasner Screening: Cleared — no Doctor Review red flags triggered.'
+      ];
+      state.messages.push({
+        id: 'u_' + Date.now(),
+        role: 'user',
+        text: 'Calculate ASA level & Red Flag review from patient medical history'
+      });
+      state.messages.push({
+        id: 'a_' + (Date.now() + 1),
+        role: 'assistant',
+        title: `ASA & Red Flag Result — ${res.label}`,
+        text: res.needsReview
+          ? 'This patient triggers one or more Rasner Institute Doctor Review criteria:'
+          : 'This patient meets standard medical screening criteria:',
+        steps,
+        protocolSuggestion: null
+      });
+      saveState();
+      renderChat();
+      if (window.lucide) window.lucide.createIcons();
+      showToast(`Calculated ${res.label.split(' — ')[0]}`);
+    });
+
+    let authMode = 'signin'; // 'signin' | 'signup'
+    let cloudSyncError = '';
+
+    function setAuthFeedback(errorMsg = '', infoMsg = '') {
+      const errEl = document.getElementById('auth-error');
+      const infoEl = document.getElementById('auth-info');
+      if (errEl) {
+        errEl.textContent = errorMsg;
+        errEl.classList.toggle('hidden', !errorMsg);
+      }
+      if (infoEl) {
+        infoEl.textContent = infoMsg;
+        infoEl.classList.toggle('hidden', !infoMsg);
+      }
+    }
+
+    function formatFirebaseAuthError(err) {
+      const code = (err && err.code) || '';
+      switch (code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+        case 'auth/user-not-found':
+          return 'Invalid email or password. Double-check your credentials or create an account.';
+        case 'auth/invalid-email':
+          return 'Please enter a valid email address.';
+        case 'auth/email-already-in-use':
+          return 'An account with this email already exists. Try signing in instead.';
+        case 'auth/weak-password':
+          return 'Password must be at least 6 characters long.';
+        case 'auth/popup-closed-by-user':
+          return 'Google sign-in popup was closed before completing sign-in.';
+        case 'auth/popup-blocked':
+          return 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.';
+        case 'auth/unauthorized-domain':
+          return `This domain (${window.location.hostname || 'local file'}) is not yet listed under Firebase Console → Authentication → Settings → Authorized domains.`;
+        case 'auth/operation-not-allowed':
+          return 'This sign-in provider is not enabled yet in Firebase Console → Authentication → Sign-in method.';
+        case 'auth/too-many-requests':
+          return 'Too many attempts. Please wait a moment and try again.';
+        case 'auth/network-request-failed':
+          return 'Network error while contacting Firebase. Check your internet connection.';
+        default:
+          return (err && err.message) ? err.message : 'Authentication failed. Please try again.';
+      }
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      const signinTab = document.getElementById('auth-tab-signin');
+      const signupTab = document.getElementById('auth-tab-signup');
+      const nameField = document.getElementById('auth-name-field');
+      const resetBtn = document.getElementById('btn-auth-reset');
+      const submitBtn = document.getElementById('btn-auth-email-submit');
+      const pwdInput = document.getElementById('auth-password');
+
+      if (signinTab && signupTab) {
+        signinTab.className = isSignup
+          ? 'py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition'
+          : 'py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition';
+        signupTab.className = isSignup
+          ? 'py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition'
+          : 'py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+      if (nameField) nameField.classList.toggle('hidden', !isSignup);
+      if (resetBtn) resetBtn.classList.toggle('hidden', isSignup);
+      if (submitBtn) submitBtn.textContent = isSignup ? 'Create Account' : 'Sign In with Email';
+      if (pwdInput) pwdInput.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
+      setAuthFeedback('', '');
+    }
+
+    function updateFirebaseUi() {
+      const label = document.getElementById('firebase-status-label');
+      const btn = document.getElementById('btn-firebase-auth');
+      const signedOutView = document.getElementById('auth-view-signed-out');
+      const signedInView = document.getElementById('auth-view-signed-in');
+      const userNameEl = document.getElementById('auth-user-name');
+      const userEmailEl = document.getElementById('auth-user-email');
+      const providerBadge = document.getElementById('auth-provider-badge');
+      const syncStateEl = document.getElementById('auth-sync-state');
+
+      if (label && btn) {
+        if (currentUser) {
+          const shortName = currentUser.displayName
+            ? currentUser.displayName.split(' ')[0]
+            : (currentUser.email ? currentUser.email.split('@')[0] : '');
+          label.textContent = shortName ? `Synced (${shortName})` : 'Synced';
+          btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition';
+        } else {
+          label.textContent = 'Sign In to Sync';
+          btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition';
+        }
+      }
+
+      if (signedOutView && signedInView) {
+        signedOutView.classList.toggle('hidden', Boolean(currentUser));
+        signedInView.classList.toggle('hidden', !currentUser);
+      }
+
+      if (currentUser) {
+        if (userNameEl) userNameEl.textContent = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Signed-in Clinician');
+        if (userEmailEl) userEmailEl.textContent = currentUser.email || '';
+        const providerIds = (currentUser.providerData || []).map(p => p.providerId);
+        if (providerBadge) {
+          providerBadge.textContent = providerIds.includes('google.com') ? 'Google' : 'Email';
+        }
+        if (syncStateEl) {
+          syncStateEl.textContent = cloudSyncError
+            ? `Sync paused: ${cloudSyncError}`
+            : 'Connected to Firebase Cloud Sync';
+        }
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function openAuthModal() {
+      setAuthFeedback('', '');
+      updateFirebaseUi();
+      document.getElementById('modal-auth').classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function initFirebase() {
+      try {
+        if (!window.firebase || !isFirebaseConfigured) return;
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        fbAuth.onAuthStateChanged(user => {
+          currentUser = user;
+          cloudSyncError = '';
+          updateFirebaseUi();
+          if (unsubFirestore) { unsubFirestore(); unsubFirestore = null; }
+          if (user && fbDb) {
+            const docRef = fbDb.collection('users').doc(user.uid).collection('apps').doc('implant_journey');
+            unsubFirestore = docRef.onSnapshot(snap => {
+              cloudSyncError = '';
+              updateFirebaseUi();
+              if (!snap.exists) {
+                saveState();
+                return;
+              }
+              const d = snap.data();
+              suppressRemoteSave = true;
+              if (Array.isArray(d.checklists) && d.checklists.length) state.checklists = d.checklists;
+              if (Array.isArray(d.protocols) && d.protocols.length) state.protocols = d.protocols;
+              if (Array.isArray(d.caseLogs)) state.caseLogs = d.caseLogs;
+              if (d.caseParams !== undefined) state.caseParams = d.caseParams;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              renderAll();
+              suppressRemoteSave = false;
+            }, err => {
+              cloudSyncError = err && err.code === 'permission-denied'
+                ? 'Firestore rules need deployment'
+                : 'Unable to sync right now';
+              updateFirebaseUi();
+            });
+          }
+        });
+      } catch (e) {}
+    }
+
+    document.getElementById('btn-firebase-auth').addEventListener('click', () => {
+      if (!isFirebaseConfigured) {
+        showToast('Add your new Firebase project config to index.html to enable Cloud Sync');
+        return;
+      }
+      if (!fbAuth) {
+        showToast('Firebase sync requires an internet connection and hosted domain');
+        return;
+      }
+      openAuthModal();
+    });
+
+    document.getElementById('auth-tab-signin').addEventListener('click', () => setAuthMode('signin'));
+    document.getElementById('auth-tab-signup').addEventListener('click', () => setAuthMode('signup'));
+
+    document.getElementById('btn-auth-google').addEventListener('click', () => {
+      if (!fbAuth) return;
+      setAuthFeedback('', '');
+      const provider = new firebase.auth.GoogleAuthProvider();
+      fbAuth.signInWithPopup(provider)
+        .then(() => {
+          document.getElementById('modal-auth').classList.add('hidden');
+          showToast('Signed in with Google & synced');
+        })
+        .catch(err => setAuthFeedback(formatFirebaseAuthError(err)));
+    });
+
+    document.getElementById('form-email-auth').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!fbAuth) return;
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const displayName = document.getElementById('auth-name').value.trim();
+      const submitBtn = document.getElementById('btn-auth-email-submit');
+      if (!email || !password) return;
+
+      setAuthFeedback('', '');
+      const prevText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = authMode === 'signup' ? 'Creating account...' : 'Signing in...';
+
+      try {
+        if (authMode === 'signup') {
+          const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+          if (displayName && cred.user) {
+            await cred.user.updateProfile({ displayName });
+          }
+          document.getElementById('modal-auth').classList.add('hidden');
+          showToast('Account created & synced with Firebase');
+        } else {
+          await fbAuth.signInWithEmailAndPassword(email, password);
+          document.getElementById('modal-auth').classList.add('hidden');
+          showToast('Signed in & synced with Firebase');
+        }
+        document.getElementById('auth-password').value = '';
+      } catch (err) {
+        setAuthFeedback(formatFirebaseAuthError(err));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevText;
+      }
+    });
+
+    document.getElementById('btn-auth-reset').addEventListener('click', async () => {
+      if (!fbAuth) return;
+      const email = document.getElementById('auth-email').value.trim();
+      if (!email) {
+        setAuthFeedback('Enter your email address above first, then click "Forgot password?".');
+        return;
+      }
+      setAuthFeedback('', '');
+      try {
+        await fbAuth.sendPasswordResetEmail(email);
+        setAuthFeedback('', `Password reset link sent to ${email}. Check your inbox.`);
+      } catch (err) {
+        setAuthFeedback(formatFirebaseAuthError(err));
+      }
+    });
+
+    document.getElementById('btn-auth-sync-now').addEventListener('click', () => {
+      saveState();
+      showToast('Synced latest checklists, protocols & case logs');
+    });
+
+    document.getElementById('btn-auth-signout').addEventListener('click', () => {
+      if (!fbAuth) return;
+      fbAuth.signOut()
+        .then(() => {
+          document.getElementById('modal-auth').classList.add('hidden');
+          showToast('Signed out of Firebase Sync');
+        })
+        .catch(err => setAuthFeedback(formatFirebaseAuthError(err)));
+    });
+
+    document.getElementById('modal-auth').addEventListener('click', e => {
+      if (e.target.id === 'modal-auth') {
+        document.getElementById('modal-auth').classList.add('hidden');
+      }
+    });
+
+    initFirebase();
+    renderAll();
+  </script>
+</body>
+</html>
