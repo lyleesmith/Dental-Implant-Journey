@@ -150,6 +150,14 @@
             class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
             Pre-Op Meds
           </button>
+          <button type="button" data-prompt="Show Misch antibiotic risk categories and 2023 systematic review evidence"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            Misch Antibiotics
+          </button>
+          <button type="button" data-prompt="Explain peri-implantitis treatment with local vs systemic antibiotics"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            Peri-Implantitis
+          </button>
           <button type="button" data-prompt="Show post-op patient instructions and recovery protocol"
             class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
             Post-Op Instructions
@@ -1084,6 +1092,32 @@
         ]
       },
       {
+        id: 'p_antibiotic_review_2023',
+        title: 'Antibiotic Prophylaxis & Misch Risk Categories (Karameh & Abu-Ta\'a 2023)',
+        category: 'Pre-Op & Risk',
+        lines: [
+          'Systematic Review Evidence (17 studies; Open Dent J 2023): Do NOT prescribe antibiotics routinely for uncomplicated implants in healthy patients (overuse drives resistance; baseline post-implant infection rate is 1%–4.5%).',
+          'Success & Early Failure Data: Across 11,406 implants, success was 92% without antibiotics vs 96% with pre-op prophylaxis vs 96% with pre-op + post-op (no added benefit to prolonged routine coverage). In 2,641 implants, pre-op prophylaxis lowered failure from 4.0% to 1.5%. Single pre-op Amoxicillin dose 1 hr prior lowers early failure to ~2%.',
+          'Misch Cat 1 (Low Risk — simple flap/flapless implant, non-grafted extraction, 2nd-stage in healthy host): No antibiotics needed; 0.12% CHX rinse pre- & post-op.',
+          'Misch Cat 2 (Moderate — traumatic extraction, socket preservation, immediate implant): Pre-op loading dose + single post-op dose; 0.12% CHX BID until suture removal.',
+          'Misch Cat 3 (Moderate–High — multiple implants w/ extensive flap or immediate implant + bone graft & membrane): Pre-op loading dose + 3 doses/day × 3 days; 0.12% CHX BID until suture removal.',
+          'Misch Cat 4 (High — sinus manipulation/entry, autogenous block graft, or Cat 2–3 in immunocompromised host): Pre-op loading dose + 3 doses/day × 5 days; 0.12% CHX BID until suture removal.',
+          'Misch Cat 4 / Very High (All lateral wall sinus augmentations): Loading dose 1 day prior + beta-lactamase-resistant antibiotic (Augmentin preferred) or cephalosporin × 5 days; 0.12% CHX BID until suture removal & closure.',
+          'Immediate Implants (Table 2): Sites with apical pathology fail up to 3× more often — treat urgent extraction sites as chronically infected. Amoxicillin 2–3 g 1 hr prior + 500 mg q8h × 5–7d. PCN allergy options in Table 2: Azithromycin (500 mg prior / 250 mg q24h), Clarithromycin (500 mg / 250 mg q12h), Metronidazole (1 g / 500 mg q6h), or Clindamycin (600 mg / 300 mg q6h — note Cadaver Course cautions against Clindamycin due to higher implant failure risk).'
+        ]
+      },
+      {
+        id: 'p_peri_implantitis_2023',
+        title: 'Peri-Implantitis Management & Local vs Systemic Antibiotics (2023 Review)',
+        category: 'Post-Op',
+        lines: [
+          'Pathogens & Early Failure: Infected implants harbor chronic periodontitis flora (P. intermedia, P. nigrescens, P. gingivalis, A. actinomycetemcomitans). Early failure (~2%) also links to lack of stability, surgical trauma, or >150 μm micromovement.',
+          'Mucositis vs Peri-Implantitis: Non-surgical mechanical debridement alone should be limited to peri-implant mucositis. Once bone loss (peri-implantitis) occurs, surgical access is indicated to remove granulation tissue and decontaminate the implant surface, paired with chemical/antimicrobial adjuncts.',
+          'Locally Delivered Antibiotics (LDAs): Tetracyclines (minocycline microspheres/ointment: Arestin, Periocycline; doxycycline gel: Atridox, Ligosan) and metronidazole gel (Elyzol). Topical/local antibiotics cut BoP probability in half and reduced PPD by ~0.30 mm on average (Toledano et al.), and improved BoP & PPD up to 12 mo when combined with mechanical/surgical therapy (note: minocycline showed similar results to CHX alone).',
+          'Systemic Antibiotics for Peri-Implantitis: Still debatable as a routine adjunct to surgery (Oen et al. found no added PPD improvement). Best reserved for recurrent or refractory peri-implantitis (e.g. Amoxicillin + Metronidazole improving CAL, suppuration, recession, and bacterial counts). Combining local + systemic antibiotics has NOT shown lasting added efficacy.'
+        ]
+      },
+      {
         id: 'p_postop_instructions',
         title: 'Post-Op Patient Instructions & Recovery Protocol',
         category: 'Post-Op',
@@ -1141,6 +1175,13 @@
 
     let state = loadState();
 
+    function mergeMissingDefaultProtocols(existing) {
+      if (!Array.isArray(existing) || !existing.length) return JSON.parse(JSON.stringify(DEFAULT_PROTOCOLS));
+      const ids = new Set(existing.map(p => p && p.id));
+      const missing = DEFAULT_PROTOCOLS.filter(p => !ids.has(p.id));
+      return missing.length ? [...existing, ...JSON.parse(JSON.stringify(missing))] : existing;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1150,7 +1191,7 @@
             ...DEFAULT_STATE,
             ...parsed,
             checklists: Array.isArray(parsed.checklists) && parsed.checklists.length ? parsed.checklists : DEFAULT_CHECKLISTS,
-            protocols: Array.isArray(parsed.protocols) && parsed.protocols.length ? parsed.protocols : DEFAULT_PROTOCOLS,
+            protocols: mergeMissingDefaultProtocols(parsed.protocols),
             caseLogs: Array.isArray(parsed.caseLogs) ? parsed.caseLogs : [],
             messages: Array.isArray(parsed.messages) && parsed.messages.length ? parsed.messages : DEFAULT_STATE.messages
           };
@@ -1467,7 +1508,8 @@
     }
 
     const SOURCE_INDEX = [
-      { topic: 'preop_meds', keywords: ['antibiotic', 'amoxicillin', 'augmentin', 'azithromycin', 'cipro', 'clindamycin', 'pre-op med', 'preop med', 'blood thinner', 'doac', 'anticoagulant', 'steroid', 'peridex'], citation: '2 Day Cadaver Course PDF.pdf — pp. 102–104 (Spanish Consensus 2022 Preventive Antibiotics), pp. 30–31 (Blood Thinners Table), pp. 57 & 60 (Steroids for Triangular/Trapezoidal flaps)' },
+      { topic: 'preop_meds', keywords: ['antibiotic', 'amoxicillin', 'augmentin', 'azithromycin', 'cipro', 'clindamycin', 'clarithromycin', 'metronidazole', 'pre-op med', 'preop med', 'blood thinner', 'doac', 'anticoagulant', 'steroid', 'peridex', 'misch', 'resnik', 'karameh', 'abu-ta', 'prophylaxis', 'resistance'], citation: '2 Day Cadaver Course PDF.pdf — pp. 102–104 (Spanish Consensus 2022 Preventive Antibiotics), pp. 30–31 (Blood Thinners Table), pp. 57 & 60 (Steroids); Karameh R & Abu-Ta\'a M (2023), "A Systematic Review of Antibiotic Use in Dental Implant Therapy: Efficacy, Guidelines, and Recommendations", The Open Dentistry Journal, Vol. 17, e18742106266572 (pp. 1–7, Tables 1–2)' },
+      { topic: 'peri_implantitis', keywords: ['peri-implantitis', 'periimplantitis', 'peri-implant', 'mucositis', 'local antibiotic', 'arestin', 'atridox', 'ligosan', 'elyzol', 'minocycline', 'doxycycline', 'tetracycline', 'biofilm', 'bop', 'ppd', 'micromovement'], citation: 'Karameh R & Abu-Ta\'a M (2023), "A Systematic Review of Antibiotic Use in Dental Implant Therapy: Efficacy, Guidelines, and Recommendations", The Open Dentistry Journal, Vol. 17, e18742106266572 (pp. 3–6, Sections 4.2, 4.4, 4.4.1 & 4.4.2 — Early Failure, Local & Systemic Antibiotics for Peri-Implantitis)' },
       { topic: 'postop', keywords: ['post-op', 'postop', 'stellalife', 'closys', 'swelling', 'suture removal', 'monoject', 'patient instruction'], citation: '2 Day Cadaver Course PDF.pdf — p. 45 (1-Week Swelling vs Infection Rule), pp. 98–100 (2-Week Follow-up, Monoject/Peridex, StellaLife/ClōSYS), p. 127 (Post-Op Care)' },
       { topic: 'flap_suture', keywords: ['flap', 'sutur', 'rule of 3', 'glycolon', 'vicryl', 'socket', 'ice cone', 'type 1', 'type 2', 'type 3', 'graft'], citation: '2 Day Cadaver Course PDF.pdf — pp. 47–68 (Flap Designs), pp. 78–99 (Extraction Sockets & Bone Grafting), pp. 147–155 (Suturing & Rule of 3\'s); Implant Education Lecture Summary.pdf — pp. 1–2' },
       { topic: 'nobel', keywords: ['nobel', 'parallel', 'tiultra', 'pureset', 'cortical', 'screw tap', '0.5', 'shorter', '45 ncm', 'hex'], citation: '2 Day Cadaver Course PDF.pdf — pp. 129–140 (NobelParallel™ CC PureSet™ Drill Chart, 2000/25 rpm, 0.5 mm shorter implant, 45 Ncm max, Hex alignment); General Information to Know Related to Implant Surgery.pdf — p. 3' },
@@ -1603,19 +1645,56 @@
         return computeCaseCalculation(state.caseParams);
       }
 
+      if (q.includes('peri-implant') || q.includes('periimplant') || q.includes('mucositis') || q.includes('local antibiotic') || q.includes('locally delivered') || q.includes('arestin') || q.includes('atridox') || q.includes('minocycline') || q.includes('doxycycline') || q.includes('elyzol') || q.includes('biofilm')) {
+        return {
+          title: 'Peri-Implantitis Treatment: Local vs. Systemic Antibiotics',
+          text: 'Evidence synthesis from Karameh & Abu-Ta\'a (2023, Open Dentistry Journal, 17-study systematic review):',
+          steps: [
+            'Mucositis vs. Peri-Implantitis: Non-surgical mechanical debridement alone should be reserved for peri-implant mucositis. Once peri-implant bone loss is present (peri-implantitis), surgical access is indicated to remove granulation tissue and decontaminate the implant surface, combined with chemical/antimicrobial adjuncts.',
+            'Key Pathogens: Infected implants share chronic periodontitis flora — Prevotella intermedia, P. nigrescens, Porphyromonas gingivalis, and Actinobacillus actinomycetemcomitans.',
+            'Locally Delivered Antibiotics (LDAs): Most studied are tetracyclines (minocycline microspheres/ointment: Arestin, Periocycline; doxycycline gel: Atridox, Ligosan) and metronidazole gel (Elyzol).',
+            'LDA Outcomes: Meta-analysis (Toledano et al.) showed topical/local antibiotics cut Bleeding on Probing (BoP) probability in half and reduced PPD by ~0.30 mm on average; pairing local tetracyclines with non-surgical/surgical debridement improved BoP & PPD up to 12 months (minocycline performed similarly to CHX).',
+            'Systemic Antibiotics in Peri-Implantitis: Still debatable for routine surgical cases (Oen et al. found no added PPD gain). Reserve for recurrent or refractory peri-implantitis (e.g., Amoxicillin + Metronidazole improving CAL, suppuration, recession, and bacterial count).',
+            'Combined Local + Systemic Therapy: Adding local AND systemic antibiotics together has NOT demonstrated lasting added efficacy — prioritize biofilm removal first and practice antibiotic stewardship.'
+          ],
+          sources: ['Karameh R & Abu-Ta\'a M (2023), Open Dent J, Vol. 17, e18742106266572 (pp. 3–6, Sections 4.4–4.4.2)'],
+          protocolSuggestion: { title: 'Peri-Implantitis Antibiotic Protocol (2023 Review)', category: 'Post-Op' }
+        };
+      }
+
+      if (q.includes('misch') || q.includes('resnik') || q.includes('karameh') || q.includes('abu-ta') || q.includes('antibiotic resistance') || q.includes('need antibiotic') || q.includes('are antibiotics needed') || q.includes('systematic review') || q.includes('clarithromycin') || q.includes('metronidazole') || (q.includes('immediate') && q.includes('antibiotic'))) {
+        return {
+          title: 'Antibiotic Prophylaxis Evidence & Misch Risk Categories (2023 Review)',
+          text: 'Key findings and risk-stratified guidelines from Karameh & Abu-Ta\'a (2023, Open Dentistry Journal — 17 studies reviewed):',
+          steps: [
+            'Stewardship Principle: Do NOT use antibiotics routinely in healthy patients undergoing uncomplicated implant placement (no large flaps/grafting). Baseline post-implant infection rate is low (1%–4.5%), and overuse drives antibiotic resistance.',
+            'Success & Failure Evidence: Review of 11,406 implants showed 92% success without antibiotics vs 96% with pre-op prophylaxis vs 96% with pre-op + post-op (no added benefit to prolonged routine post-op coverage). In 2,641 implants, pre-op antibiotics cut failure from 4.0% to 1.5%. A single pre-op Amoxicillin dose 1 hr prior lowers early failure to ~2%.',
+            'Misch Cat 1 (Low — simple flap/flapless implant, non-grafted ext, 2nd-stage in healthy host): No antibiotics needed; 0.12% CHX rinse pre- & post-op.',
+            'Misch Cat 2 (Moderate — traumatic ext, socket preservation, immediate implant): Pre-op loading dose + single post-op dose; 0.12% CHX BID until suture removal.',
+            'Misch Cat 3 (Moderate–High — multiple implants w/ extensive flap OR immediate implant + bone graft & membrane): Pre-op loading dose + 3 doses/day × 3 days; 0.12% CHX BID until suture removal.',
+            'Misch Cat 4 (High — sinus entry/manipulation, autogenous block graft, or Cat 2–3 in immunocompromised host): Pre-op loading dose + 3 doses/day × 5 days; 0.12% CHX BID until suture removal.',
+            'Misch Cat 4 / Very High (All lateral wall sinus augmentations): Loading dose 1 day prior (for sinus tissue levels) + beta-lactamase-resistant antibiotic (Augmentin best choice) or cephalosporin × 5 days; 0.12% CHX BID until suture removal & closure.',
+            'Immediate Implants (Table 2): Sites with apical pathology fail up to 3× more often — treat urgent extraction sites as chronically infected. Amoxicillin 2–3 g 1 hr prior + 500 mg q8h × 5–7d. PCN allergy options: Azithromycin (500 mg / 250 mg q24h), Clarithromycin (500 mg / 250 mg q12h), Metronidazole (1 g / 500 mg q6h), or Clindamycin (600 mg / 300 mg q6h — note your Cadaver Course warns against Clindamycin due to higher failure risk).'
+          ],
+          sources: ['Karameh R & Abu-Ta\'a M (2023), Open Dent J, Vol. 17, e18742106266572 (pp. 1–5, Tables 1–2)', '2 Day Cadaver Course PDF.pdf (pp. 102–104)'],
+          protocolSuggestion: { title: 'Misch Antibiotic Risk Protocol (2023)', category: 'Pre-Op & Risk' }
+        };
+      }
+
       if (q.includes('pre-op med') || q.includes('preop med') || q.includes('antibiotic') || q.includes('prescribe') || q.includes('amoxicillin') || q.includes('augmentin') || q.includes('azithromycin') || q.includes('cipro') || q.includes('steroid') || q.includes('drug holiday')) {
         return {
-          title: 'Pre-Op Medications & Preventive Antibiotics (Spanish Consensus 2022)',
-          text: 'Here is your pre-operative prescribing protocol from the 2-Day Cadaver Course (avoid Clindamycin in general):',
+          title: 'Pre-Op Medications & Preventive Antibiotics (Spanish Consensus 2022 + 2023 Review)',
+          text: 'Combined pre-operative prescribing protocol from your 2-Day Cadaver Course and Karameh & Abu-Ta\'a (2023) systematic review (avoid Clindamycin in general):',
           steps: [
+            'Evidence & Stewardship (2023 Review): Avoid routine prolonged post-op antibiotics in healthy simple cases (96% success with single pre-op dose = 96% with pre + post-op across 11,406 implants; Misch Cat 1 low-risk healthy cases need 0.12% CHX only).',
             'Simple Implant (Healthy) OR Bone Regeneration: No PCN Allergy → Amoxicillin 2–3 g 1 hr prior | PCN Allergy → Azithromycin 500 mg 1 hr prior',
-            'Immediate Implant (± Chronic Infection): No PCN Allergy → Amoxicillin 2–3 g 1 hr prior + Amoxicillin 875 mg BID × 5–7 days | PCN Allergy → Azithromycin 500 mg 1 hr prior + 250 mg QD × 5–7 days',
-            'Sinus Lift (Transcrestal or Lateral): No PCN Allergy → Augmentin 875 mg BID 1 day prior + 7 days post-op | PCN Allergy → Ciprofloxacin 500 mg BID 1 day prior + 7 days post-op',
+            'Immediate Implant (± Chronic Infection — 3× failure risk w/ apical pathology): No PCN Allergy → Amoxicillin 2–3 g 1 hr prior + Amoxicillin 875 mg BID (or 500 mg q8h) × 5–7 days | PCN Allergy → Azithromycin 500 mg 1 hr prior + 250 mg QD × 5–7 days (alternatives in 2023 review: Clarithromycin 500 mg / 250 mg q12h or Metronidazole 1 g / 500 mg q6h)',
+            'Sinus Lift (Transcrestal or Lateral — Misch Very High Risk): No PCN Allergy → Augmentin 875 mg BID starting 1 day prior + 5–7 days post-op | PCN Allergy → Ciprofloxacin 500 mg BID 1 day prior + 7 days post-op',
             'Prosthetic Phase: No preventive antibiotic treatment needed',
-            'Pre-Op Prep & Steroids: Peridex rinse pre-op + vitals; consider post-surgical steroid for Triangular or Trapezoidal flaps',
+            'Pre-Op Prep & Steroids: 0.12% Peridex/CHX rinse pre-op + vitals; consider post-surgical steroid for Triangular or Trapezoidal flaps',
             'Anticoagulants: Aspirin/Plavix usually continued; Warfarin INR < 2.5–3.0; DOACs (Eliquis/Xarelto/Pradaxa) 12–24 hr holiday (24–36 hr for severe grafting)'
           ],
-          sources: ['2 Day Cadaver Course PDF.pdf (pp. 30–31, 57, 60, 102–104)'], protocolSuggestion: { title: 'Pre-Op Medications & Antibiotics', category: 'Pre-Op & Risk' }
+          sources: ['2 Day Cadaver Course PDF.pdf (pp. 30–31, 57, 60, 102–104)', 'Karameh R & Abu-Ta\'a M (2023), Open Dent J, Vol. 17, e18742106266572 (pp. 3–5, Tables 1–2)'], protocolSuggestion: { title: 'Pre-Op Medications & Antibiotics', category: 'Pre-Op & Risk' }
         };
       }
 
@@ -2897,7 +2976,7 @@
               const d = snap.data();
               suppressRemoteSave = true;
               if (Array.isArray(d.checklists) && d.checklists.length) state.checklists = d.checklists;
-              if (Array.isArray(d.protocols) && d.protocols.length) state.protocols = d.protocols;
+              if (Array.isArray(d.protocols) && d.protocols.length) state.protocols = mergeMissingDefaultProtocols(d.protocols);
               if (Array.isArray(d.caseLogs)) state.caseLogs = d.caseLogs;
               if (d.caseParams !== undefined) state.caseParams = d.caseParams;
               try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
