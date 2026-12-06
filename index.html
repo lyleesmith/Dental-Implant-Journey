@@ -146,17 +146,9 @@
             class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-rose-400 hover:bg-rose-50 text-slate-700 transition">
             Red Flags & Failure Risks
           </button>
-          <button type="button" data-prompt="Show pre-op medication lists and preventive antibiotic protocols"
-            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
-            Pre-Op Meds
-          </button>
-          <button type="button" data-prompt="Show Misch antibiotic risk categories and 2023 systematic review evidence"
-            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
-            Misch Antibiotics
-          </button>
-          <button type="button" data-prompt="Show Cochrane 2026 CD004152.pub5 meta-analysis on antibiotic prophylaxis (NNT 19)"
-            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
-            Cochrane 2026 (NNT 19)
+          <button type="button" data-prompt="Compare all implant antibiotic regimens and evidence (Cochrane 2026 vs Momand 2024 vs Misch 2023 vs Spanish Consensus)"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-teal-50 border border-teal-200 hover:border-teal-400 hover:bg-teal-100 text-teal-800 transition">
+            Antibiotics &amp; Evidence
           </button>
           <button type="button" data-prompt="Explain peri-implantitis treatment with local vs systemic antibiotics"
             class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
@@ -222,28 +214,34 @@
     <section id="panel-workspace" class="hidden lg:flex flex-1 lg:w-1/2 flex-col min-h-0 bg-slate-50">
       <!-- Workspace Sub-Tabs -->
       <div class="no-print shrink-0 bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto thin-scroll">
           <button id="ws-tab-checklists" type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5">
+            class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5">
             <i data-lucide="check-square" class="w-3.5 h-3.5 text-teal-600"></i>
             Checklists
             <span id="badge-checklist-count" class="px-1.5 py-0.2 rounded-full text-[10px] bg-teal-50 text-teal-700">4</span>
           </button>
           <button id="ws-tab-protocols" type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
             <i data-lucide="book-open" class="w-3.5 h-3.5 text-slate-500"></i>
             Protocols
             <span id="badge-protocol-count" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-700">6</span>
           </button>
+          <button id="ws-tab-antibiotics" type="button"
+            class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            <i data-lucide="pill" class="w-3.5 h-3.5 text-slate-500"></i>
+            Antibiotics
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-teal-50 text-teal-700">4</span>
+          </button>
           <button id="ws-tab-caselog" type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
             <i data-lucide="clipboard-pen" class="w-3.5 h-3.5 text-slate-500"></i>
             Case Log
             <span id="badge-caselog-count" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-700">0</span>
           </button>
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 shrink-0">
           <button id="btn-new-checklist" type="button"
             class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white transition">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -253,6 +251,11 @@
             class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white transition">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>New Protocol</span>
+          </button>
+          <button id="btn-abx-ask-chat" type="button"
+            class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white transition">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Compare in Chat</span>
           </button>
           <button id="btn-new-caselog" type="button"
             class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white transition">
@@ -322,6 +325,198 @@
         </div>
         <div id="protocols-list" class="flex-1 overflow-y-auto thin-scroll p-4 space-y-3">
           <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Dedicated Antibiotics Regimen & Evidence Hub -->
+      <div id="view-antibiotics" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="flex-1 overflow-y-auto thin-scroll p-4 space-y-4">
+
+          <!-- Interactive Chairside Regimen Selector -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 bg-teal-50/60 flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                  <i data-lucide="pill" class="w-4 h-4 text-teal-600"></i>
+                  Chairside Antibiotic Regimen Selector
+                </h2>
+                <p class="text-[11px] text-slate-600">Synthesizes Spanish Consensus 2022, Karameh/Misch 2023, Momand 2024 &amp; Cochrane 2026</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                Avoid Clindamycin
+              </span>
+            </div>
+            <div class="p-4 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="sm:col-span-2">
+                  <label for="abx-scenario" class="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">Clinical Scenario</label>
+                  <select id="abx-scenario" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-teal-500 px-3 py-2 text-xs font-medium text-slate-800 outline-none">
+                    <option value="simple_healed">Simple Implant — Healthy Host, Healed Site, No Graft</option>
+                    <option value="gbr_graft">Implant + Bone Regeneration / GBR / Socket Preservation</option>
+                    <option value="immediate_socket">Immediate Implant — Fresh Extraction Socket (± Apical Pathology)</option>
+                    <option value="sinus_block">Sinus Lift (Transcrestal or Lateral Window) / Block Graft</option>
+                    <option value="high_risk_host">Immunocompromised / Infective Endocarditis Risk / Extensive Flap</option>
+                    <option value="prosthetic_stage2">2nd-Stage Uncovering / Prosthetic Phase</option>
+                    <option value="peri_implantitis">Peri-Implant Mucositis vs. Peri-Implantitis</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">Penicillin Status</label>
+                  <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+                    <button id="abx-pcn-no" type="button" class="py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition">No Allergy</button>
+                    <button id="abx-pcn-yes" type="button" class="py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">PCN Allergy</button>
+                  </div>
+                </div>
+              </div>
+              <div id="abx-regimen-card" class="rounded-xl border border-teal-200 bg-teal-50/50 p-3.5 space-y-2 text-xs text-slate-800">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Why Cochrane 2026 (NNT 19) vs Momand 2024 (NNT 143) Disagree -->
+          <div class="bg-amber-50/70 rounded-2xl border border-amber-200 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h3 class="text-xs font-bold text-amber-950 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="scale" class="w-4 h-4 text-amber-700"></i>
+                Key Evidence Debate: Cochrane 2026 (NNT 19) vs. Momand 2024 (NNT 143)
+              </h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white text-amber-900 border border-amber-200">Clinical Stewardship</span>
+            </div>
+            <p class="text-xs text-amber-950/90 leading-relaxed">
+              <strong>Why the two headline meta-analyses differ:</strong>
+              <strong>Cochrane 2026</strong> (Esposito et al., 10 RCTs, 1,919 pts) found a statistically significant reduction in implant failure (<strong>RR 0.34, NNT = 19</strong>) using a single pre-op 2 g Amoxicillin dose, but included unblinded/non-placebo trials and trials with immediate extraction sockets.
+              <strong>Momand et al. 2024</strong> strictly limited pooling to <strong>7 double-blind, placebo-controlled low/moderate-RoB RCTs</strong> (1,859 pts / 3,014 implants) and found <strong>no significant difference (RR 0.66, RD −0.007, NNT = 143, 95% CI 29–∞)</strong>.
+              When Momand excluded the 2 trials containing immediate extraction sockets (Esposito 2008 &amp; 2010, where placebo failure hit 4.7%–5.1%), <strong>healed-site implants showed RR = 1.10 (RD +0.002 — zero benefit)</strong>.
+            </p>
+            <p class="text-xs text-amber-950/90 leading-relaxed">
+              <strong>Practical Consensus Across All 4 Sources:</strong>
+              (1) <strong>Never</strong> routinely extend post-op antibiotics for healthy, straightforward placements — single pre-op 2 g Amoxicillin equals multi-dose regimens, and Cochrane 2026 recorded <strong>1 hospitalised allergic reaction</strong> in a multi-dose arm.
+              (2) <strong>Avoid Clindamycin</strong> — linked to elevated failure (6.5% vs 0% placebo in Santamaría Arrieta 2022; 3.1×–10× in Cadaver Course; adverse events occurred only in the Clindamycin arm in Cochrane 2026).
+              (3) <strong>Immediate extraction sockets, sinus lifts, grafting &amp; compromised hosts</strong> carry higher infection risk where targeted coverage is clearly justified; in healthy healed single-implant sites, clinicians can either give a single 2 g pre-op dose (Cochrane/Spanish Consensus) or use 0.12% CHX without antibiotics (Momand/EAO/Misch Cat 1).
+            </p>
+          </div>
+
+          <!-- 4-Source Evidence Matrix -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Evidence Matrix (4 Loaded Sources)</h3>
+              <span class="text-[11px] text-slate-500">2022–2026 Data</span>
+            </div>
+            <div class="overflow-x-auto thin-scroll">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600">
+                    <th class="px-3 py-2 font-semibold">Study / Guideline</th>
+                    <th class="px-3 py-2 font-semibold">Scope</th>
+                    <th class="px-3 py-2 font-semibold">Key Outcomes</th>
+                    <th class="px-3 py-2 font-semibold">Bottom Line</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-[11px] text-slate-700 align-top">
+                  <tr>
+                    <td class="px-3 py-2.5 font-semibold text-slate-900">Cochrane 2026<br/><span class="font-normal text-slate-500">Esposito et al. CD004152.pub5</span></td>
+                    <td class="px-3 py-2.5">15 RCTs (2,874 pts); implants <em>without</em> bone aug</td>
+                    <td class="px-3 py-2.5">Implant fail <strong>RR 0.34</strong> (NNT 19; 80→27/1,000); Prosthesis <strong>RR 0.38</strong>; Infection <strong>RR 0.55</strong>; Single vs multi NS (1 hospitalised allergy in multi)</td>
+                    <td class="px-3 py-2.5">Single pre-op <strong>2 g Amox</strong> 1 hr prior reduces early failure; no added benefit to multi-dose</td>
+                  </tr>
+                  <tr class="bg-slate-50/40">
+                    <td class="px-3 py-2.5 font-semibold text-slate-900">Momand et al. 2024<br/><span class="font-normal text-slate-500">BMC Oral Health 24:842</span></td>
+                    <td class="px-3 py-2.5">7 double-blind placebo RCTs (1,859 pts / 3,014 implants); low/mod RoB only</td>
+                    <td class="px-3 py-2.5">All 7: <strong>RR 0.66</strong> (NS), RD −0.007, <strong>NNT 143</strong> (95% CI 29–∞); Amox-only: RR 0.60 (NS); Excl. immediate sockets: <strong>RR 1.10</strong> (RD +0.002)</td>
+                    <td class="px-3 py-2.5">Moderate certainty effect is very small; <strong>avoid routine prophylaxis</strong> in healthy delayed placements</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2.5 font-semibold text-slate-900">Karameh &amp; Abu-Ta'a 2023<br/><span class="font-normal text-slate-500">Open Dent J Vol. 17</span></td>
+                    <td class="px-3 py-2.5">17 studies (4 CTs, 11 SRs, 2 reviews); Misch &amp; Peri-implantitis</td>
+                    <td class="px-3 py-2.5">11,406 implants: 92% vs 96% (pre-op) vs 96% (pre+post); Immediate w/ apical pathology: <strong>3× failure</strong>; Local abx in PI halve BoP &amp; −0.30 mm PPD</td>
+                    <td class="px-3 py-2.5">Risk-stratify via <strong>Misch Cat 1–4</strong>; avoid routine use in low-risk healthy hosts; treat immediate sockets as infected</td>
+                  </tr>
+                  <tr class="bg-slate-50/40">
+                    <td class="px-3 py-2.5 font-semibold text-slate-900">Spanish Consensus 2022<br/><span class="font-normal text-slate-500">2-Day Cadaver Course</span></td>
+                    <td class="px-3 py-2.5">Chairside surgical &amp; sinus lift protocols</td>
+                    <td class="px-3 py-2.5">PCN allergy w/ Clindamycin linked to <strong>3.1×–10×</strong> higher failure; Peridex pre-op rinse; no antibiotics in graft material</td>
+                    <td class="px-3 py-2.5">Amox 2–3 g (or Azithro 500 mg) 1 hr prior; Immediate +5–7d; Sinus lift Augmentin/Cipro 1d prior + 7d</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Momand 2024 Subgroups & Misch Table 1 Side-by-Side -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Misch &amp; Resnik Prophylactic Risk Table (Karameh 2023, Table 1)</h3>
+              <span class="text-[11px] text-slate-500">0.12% CHX across all tiers</span>
+            </div>
+            <div class="overflow-x-auto thin-scroll">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                    <th class="px-3 py-2 font-semibold">Category / Risk</th>
+                    <th class="px-3 py-2 font-semibold">Surgery Type</th>
+                    <th class="px-3 py-2 font-semibold">Antibiotic Regimen</th>
+                    <th class="px-3 py-2 font-semibold">0.12% CHX Rinse</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700 align-top">
+                  <tr>
+                    <td class="px-3 py-2 font-semibold text-emerald-700">Cat 1 · Low</td>
+                    <td class="px-3 py-2">Simple implant (flap/flapless), non-grafted ext, 2nd-stage in healthy host</td>
+                    <td class="px-3 py-2">Not needed</td>
+                    <td class="px-3 py-2">Pre- &amp; post-op</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2 font-semibold text-teal-700">Cat 2 · Moderate</td>
+                    <td class="px-3 py-2">Traumatic ext, socket preservation, immediate implant placement</td>
+                    <td class="px-3 py-2">Pre-op loading + single post-op dose</td>
+                    <td class="px-3 py-2">BID until suture removal</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2 font-semibold text-amber-700">Cat 3 · Mod–High</td>
+                    <td class="px-3 py-2">Multiple implants w/ extensive flap, or immediate implant + graft &amp; membrane</td>
+                    <td class="px-3 py-2">Pre-op loading + 3 doses/day × 3 days</td>
+                    <td class="px-3 py-2">BID until suture removal</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2 font-semibold text-orange-700">Cat 4 · High</td>
+                    <td class="px-3 py-2">Sinus manipulation/entry, block grafts, or Cat 2–3 in immunocompromised</td>
+                    <td class="px-3 py-2">Pre-op loading + 3 doses/day × 5 days</td>
+                    <td class="px-3 py-2">BID until suture removal</td>
+                  </tr>
+                  <tr>
+                    <td class="px-3 py-2 font-semibold text-rose-700">Cat 4 · Very High</td>
+                    <td class="px-3 py-2">All lateral wall sinus augmentation procedures</td>
+                    <td class="px-3 py-2">Loading 1 day prior + Augmentin (best) or cephalosporin × 5–7 days</td>
+                    <td class="px-3 py-2">BID until suture removal &amp; closure</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Momand 2024 Subgroups + Peri-Implantitis Quick Summary -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-xs">
+              <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Momand 2024 Subgroup Breakdown</h3>
+              <ul class="space-y-1.5 text-[11px] text-slate-700">
+                <li><strong>All 7 Low/Mod-RoB RCTs</strong> (1,859 pts / 3,014 implants): 2.2% vs 3.3% failure · <strong>RR 0.66</strong> (0.30–1.47, NS) · <strong>RD −0.007</strong> · <strong>NNT 143</strong>.</li>
+                <li><strong>Subgroup I — Amoxicillin Only</strong> (6 RCTs, 1,797 pts): <strong>RR 0.60</strong> (0.27–1.31, NS) · RD −0.011.</li>
+                <li><strong>Subgroup II — Healed Sites Only</strong> (5 RCTs, 1,037 pts; excl. Esposito 2008/2010 immediate sockets): <strong>RR 1.10</strong> (0.35–3.45, NS) · RD +0.002.</li>
+                <li><strong>Clindamycin RCT</strong> (Santamaría Arrieta 2022, n=62): 6.5% failure (2/31) w/ Clindamycin vs 0% (0/31) placebo.</li>
+              </ul>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-xs">
+              <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Peri-Implantitis Antibiotics (Karameh 2023)</h3>
+              <ul class="space-y-1.5 text-[11px] text-slate-700">
+                <li><strong>Mucositis vs Peri-Implantitis:</strong> Non-surgical debridement for mucositis only; bone loss requires surgical access + chemical/antimicrobial adjuncts.</li>
+                <li><strong>Local Antibiotics (LDAs):</strong> Minocycline (Arestin/Periocycline), Doxycycline (Atridox/Ligosan), Metronidazole (Elyzol) cut BoP odds in half &amp; reduce PPD ~0.30 mm (similar to CHX).</li>
+                <li><strong>Systemic Antibiotics:</strong> Not routinely effective w/ surgery; reserve Amox + Metronidazole for <strong>recurrent / refractory</strong> cases.</li>
+                <li><strong>Local + Systemic Combined:</strong> No proven lasting added efficacy.</li>
+              </ul>
+            </div>
+          </div>
+
         </div>
       </div>
 
@@ -1125,6 +1320,19 @@
         ]
       },
       {
+        id: 'p_momand_2024',
+        title: 'Momand et al. 2024: Routine Antibiotic Prophylaxis Review (BMC Oral Health)',
+        category: 'Pre-Op & Risk',
+        lines: [
+          'Scope (BMC Oral Health 2024; 24:842, DOI 10.1186/s12903-024-04611-0): Strictly double-blind, placebo-controlled RCTs with low/moderate RoB only (excluded 5 high-RoB/unblinded trials and sites with apical pathology). 7 RCTs totaling 1,859 healthy patients (3,014 implants).',
+          'Primary Outcome (All 7 RCTs): Early failure in 20/929 (2.2%) antibiotics vs 31/930 (3.3%) placebo — NOT statistically significant (RR 0.66, 95% CI 0.30–1.47, P=0.21; RD −0.007, 95% CI −0.035 to 0.020; NNT = 143, 95% CI 29–∞). Moderate GRADE certainty that effect is very small.',
+          'Subgroup I (Amoxicillin-only, 6 RCTs, 1,797 pts): RR 0.60 (95% CI 0.27–1.31), RD −0.011 — still not statistically significant.',
+          'Subgroup II (Excluding Immediate Extraction Sockets, 5 RCTs, 1,037 pts): Removing Esposito 2008 & 2010 (which had 43% and 26.9% immediate extraction sockets and 5.1% / 4.7% placebo failure) gave RR 1.10 (95% CI 0.35–3.45), RD +0.002 — zero benefit in delayed/healed sites.',
+          'Clindamycin Trial (Santamaría Arrieta 2022, n=62): 6.5% failure (2/31) with Clindamycin 600 mg vs 0% (0/31) placebo (RR 5.00).',
+          'Conclusion: Do NOT prescribe routine antibiotic prophylaxis for healthy patients undergoing uncomplicated healed-site implant surgery due to antibiotic resistance; reserve antibiotics for immediate extraction sockets, infection treatment, and medically indicated/complex cases.'
+        ]
+      },
+      {
         id: 'p_peri_implantitis_2023',
         title: 'Peri-Implantitis Management & Local vs Systemic Antibiotics (2023 Review)',
         category: 'Post-Op',
@@ -1526,7 +1734,8 @@
     }
 
     const SOURCE_INDEX = [
-      { topic: 'preop_meds', keywords: ['antibiotic', 'amoxicillin', 'augmentin', 'azithromycin', 'cipro', 'clindamycin', 'clarithromycin', 'metronidazole', 'pre-op med', 'preop med', 'blood thinner', 'doac', 'anticoagulant', 'steroid', 'peridex', 'misch', 'resnik', 'karameh', 'abu-ta', 'prophylaxis', 'resistance'], citation: '2 Day Cadaver Course PDF.pdf — pp. 102–104 (Spanish Consensus 2022 Preventive Antibiotics), pp. 30–31 (Blood Thinners Table), pp. 57 & 60 (Steroids); Karameh R & Abu-Ta\'a M (2023), The Open Dentistry Journal, Vol. 17, e18742106266572 (pp. 1–7, Tables 1–2); Esposito MAB et al. (2026), Cochrane Database Syst Rev, Issue 9, CD004152.pub5 (PMID 42677885)' },
+      { topic: 'preop_meds', keywords: ['antibiotic', 'amoxicillin', 'augmentin', 'azithromycin', 'cipro', 'clindamycin', 'clarithromycin', 'metronidazole', 'pre-op med', 'preop med', 'blood thinner', 'doac', 'anticoagulant', 'steroid', 'peridex', 'misch', 'resnik', 'karameh', 'abu-ta', 'prophylaxis', 'resistance', 'momand', '143'], citation: '2 Day Cadaver Course PDF.pdf (pp. 30–31, 57, 60, 102–104); Karameh R & Abu-Ta\'a M (2023), Open Dent J, Vol. 17, e18742106266572; Momand P et al. (2024), BMC Oral Health 24:842 (DOI 10.1186/s12903-024-04611-0); Esposito MAB et al. (2026), Cochrane Database Syst Rev, CD004152.pub5 (PMID 42677885)' },
+      { topic: 'momand_2024', keywords: ['momand', '143', 'bmc oral health', 'placebo-controlled', 'routine antibiotic', 'healed site', 'subgroup', 'santamaria', 'arrieta', 'disagree', 'differ'], citation: 'Momand P, Naimi-Akbar A, Hultin M, Lund B, Götrick B (2024), "Is routine antibiotic prophylaxis warranted in dental implant surgery to prevent early implant failure? – a systematic review", BMC Oral Health 24:842 (pp. 1–14, Tables 5–8; DOI: 10.1186/s12903-024-04611-0; 7 double-blind placebo RCTs, 1,859 patients, 3,014 implants)' },
       { topic: 'cochrane_2026', keywords: ['cochrane', 'esposito', 'visconti', 'grusovin', 'greco', 'cd004152', 'nnt', 'risk ratio', 'prosthesis failure', 'single vs multiple', 'without bone augmentation', 'meta-analysis', 'hospitalisation', 'allergic reaction'], citation: 'Esposito MAB, Visconti RF, Grusovin MG, Greco K (Sept 2026), "Interventions for replacing missing teeth: antibiotic prophylaxis for dental implant placement without bone augmentation procedures", Cochrane Database of Systematic Reviews, Issue 9, Art. No. CD004152.pub5 (DOI: 10.1002/14651858.CD004152.pub5; PMID: 42677885; 15 RCTs, 2,874 participants)' },
       { topic: 'peri_implantitis', keywords: ['peri-implantitis', 'periimplantitis', 'peri-implant', 'mucositis', 'local antibiotic', 'arestin', 'atridox', 'ligosan', 'elyzol', 'minocycline', 'doxycycline', 'tetracycline', 'biofilm', 'bop', 'ppd', 'micromovement'], citation: 'Karameh R & Abu-Ta\'a M (2023), "A Systematic Review of Antibiotic Use in Dental Implant Therapy: Efficacy, Guidelines, and Recommendations", The Open Dentistry Journal, Vol. 17, e18742106266572 (pp. 3–6, Sections 4.2, 4.4, 4.4.1 & 4.4.2 — Early Failure, Local & Systemic Antibiotics for Peri-Implantitis)' },
       { topic: 'postop', keywords: ['post-op', 'postop', 'stellalife', 'closys', 'swelling', 'suture removal', 'monoject', 'patient instruction'], citation: '2 Day Cadaver Course PDF.pdf — p. 45 (1-Week Swelling vs Infection Rule), pp. 98–100 (2-Week Follow-up, Monoject/Peridex, StellaLife/ClōSYS), p. 127 (Post-Op Care)' },
@@ -1662,6 +1871,48 @@
           };
         }
         return computeCaseCalculation(state.caseParams);
+      }
+
+      if (q.includes('compare all implant antibiotic') || (q.includes('momand') && q.includes('cochrane')) || (q.includes('disagree') && q.includes('antibiotic')) || (q.includes('differ') && q.includes('antibiotic'))) {
+        state.activeWsTab = 'antibiotics';
+        renderWorkspaceTabs();
+        return {
+          title: 'Implant Antibiotic Prophylaxis: 4-Source Evidence Comparison',
+          text: 'Opened your dedicated Antibiotics tab — here is how all four loaded clinical sources compare:',
+          steps: [
+            'Cochrane 2026 (Esposito et al., CD004152.pub5 — 15 RCTs, 2,874 pts, no bone aug): Single pre-op 2 g Amoxicillin reduces implant failure (RR 0.34, NNT = 19; 80→27/1,000), prosthesis failure (RR 0.38), and infections (RR 0.55). Multi-dose shows no added benefit (and had 1 hospitalised allergic reaction).',
+            'Momand et al. 2024 (BMC Oral Health — 7 double-blind placebo low/mod-RoB RCTs, 1,859 pts / 3,014 implants): No significant reduction (RR 0.66, RD −0.007, NNT = 143, 95% CI 29–∞; moderate GRADE certainty effect is very small). Excluding immediate extraction sockets gave RR 1.10 (RD +0.002 — zero benefit in healed sites).',
+            'Why They Differ: Cochrane included unblinded/no-placebo RCTs and immediate-socket trials (Esposito 2008/2010, where placebo failure reached 4.7%–5.1%); Momand strictly limited to double-blind placebo RCTs and isolated healed sites.',
+            'Karameh & Abu-Ta\'a 2023 (Open Dent J, 17 studies): Recommends Misch Categories 1–4 (Cat 1 healthy simple = 0.12% CHX only; Cat 2–4 scale up for immediate sockets, grafting & sinus lifts); apical pathology carries 3× failure risk.',
+            'Spanish Consensus 2022 / Cadaver Course + Clindamycin Warning: Simple/GBR = Amox 2–3 g (or Azithro 500 mg PCN-allergic) 1 hr prior; Immediate = +5–7d; Sinus lift = Augmentin 875 mg BID (or Cipro 500 mg BID) 1d prior + 7d. Avoid Clindamycin (6.5% vs 0% failure in Santamaría Arrieta 2022; 3.1×–10× in Cadaver Course; adverse events only in Clindamycin arm in Cochrane 2026).'
+          ],
+          sources: [
+            'Esposito MAB et al. (Sept 2026), Cochrane Database Syst Rev, CD004152.pub5 (PMID 42677885)',
+            'Momand P et al. (2024), BMC Oral Health 24:842 (DOI 10.1186/s12903-024-04611-0)',
+            'Karameh R & Abu-Ta\'a M (2023), Open Dent J, Vol. 17, e18742106266572',
+            '2 Day Cadaver Course PDF.pdf (pp. 102–104)'
+          ],
+          protocolSuggestion: null
+        };
+      }
+
+      if (q.includes('momand') || q.includes('143') || q.includes('bmc oral health') || q.includes('routine antibiotic') || q.includes('healed site') || q.includes('santamaria')) {
+        state.activeWsTab = 'antibiotics';
+        renderWorkspaceTabs();
+        return {
+          title: 'Momand et al. (2024): Is Routine Antibiotic Prophylaxis Warranted?',
+          text: 'Systematic review & meta-analysis of 7 double-blind, placebo-controlled RCTs with low/moderate risk of bias (1,859 healthy patients, 3,014 implants — BMC Oral Health 24:842):',
+          steps: [
+            'Primary Result (All 7 RCTs): Early failure in 20/929 (2.2%) antibiotics vs 31/930 (3.3%) placebo — NOT statistically significant (RR 0.66, 95% CI 0.30–1.47, P=0.21; RD −0.007; NNT = 143, 95% CI 29–∞).',
+            'GRADE Certainty: Moderate certainty that routine antibiotic prophylaxis has only a very small effect on early implant failure in healthy patients.',
+            'Subgroup I — Amoxicillin Only (6 RCTs, 1,797 pts / 2,952 implants): RR 0.60 (95% CI 0.27–1.31), RD −0.011 — still not statistically significant.',
+            'Subgroup II — Excluding Immediate Extraction Sockets (5 RCTs, 1,037 pts / 1,321 implants): Excluding Esposito 2008 & 2010 (placebo failures 5.1% & 4.7%) gave RR 1.10 (95% CI 0.35–3.45), RD +0.002 — zero benefit in delayed/healed sites.',
+            'Clindamycin RCT (Santamaría Arrieta 2022, n=62): 6.5% failure (2/31) with Clindamycin 600 mg vs 0% (0/31) placebo (RR 5.00).',
+            'Clinical Takeaway: Avoid routine antibiotic prophylaxis in healthy patients undergoing uncomplicated healed-site implant surgery to curb antimicrobial resistance; target immediate extraction sockets, active infections, and high-risk hosts instead.'
+          ],
+          sources: ['Momand P, Naimi-Akbar A, Hultin M, Lund B, Götrick B (2024), BMC Oral Health 24:842 (pp. 1–14, Tables 5–8; DOI: 10.1186/s12903-024-04611-0)'],
+          protocolSuggestion: { title: 'Momand 2024 Antibiotic Stewardship Summary', category: 'Pre-Op & Risk' }
+        };
       }
 
       if (q.includes('cochrane') || q.includes('esposito') || q.includes('cd004152') || q.includes('nnt') || q.includes('risk ratio') || q.includes('prosthesis failure') || q.includes('single vs multiple') || q.includes('single-dose') || q.includes('without bone augmentation')) {
@@ -1935,6 +2186,7 @@
       renderChat();
       renderChecklists();
       renderProtocols();
+      renderAntibioticsRegimen();
       renderCaseLogs();
       if (window.lucide) window.lucide.createIcons();
     }
@@ -1979,26 +2231,190 @@
       const tab = state.activeWsTab;
       const isCl = tab === 'checklists';
       const isPr = tab === 'protocols';
+      const isAbx = tab === 'antibiotics';
       const isLog = tab === 'caselog';
 
       document.getElementById('view-checklists').classList.toggle('hidden', !isCl);
       document.getElementById('view-protocols').classList.toggle('hidden', !isPr);
+      document.getElementById('view-antibiotics').classList.toggle('hidden', !isAbx);
       document.getElementById('view-caselog').classList.toggle('hidden', !isLog);
 
       document.getElementById('btn-new-checklist').classList.toggle('hidden', !isCl);
       document.getElementById('btn-new-protocol').classList.toggle('hidden', !isPr);
+      document.getElementById('btn-abx-ask-chat').classList.toggle('hidden', !isAbx);
       document.getElementById('btn-new-caselog').classList.toggle('hidden', !isLog);
 
-      const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5';
-      const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+      const activeCls = 'shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5';
+      const idleCls = 'shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
 
       document.getElementById('ws-tab-checklists').className = isCl ? activeCls : idleCls;
       document.getElementById('ws-tab-protocols').className = isPr ? activeCls : idleCls;
+      document.getElementById('ws-tab-antibiotics').className = isAbx ? activeCls : idleCls;
       document.getElementById('ws-tab-caselog').className = isLog ? activeCls : idleCls;
 
       document.getElementById('badge-checklist-count').textContent = state.checklists.length;
       document.getElementById('badge-protocol-count').textContent = state.protocols.length;
       document.getElementById('badge-caselog-count').textContent = (state.caseLogs || []).length;
+    }
+
+    let abxPcnAllergy = false;
+
+    const ABX_REGIMENS = {
+      simple_healed: {
+        misch: 'Misch Cat 1 · Low Risk',
+        badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        noAllergy: {
+          preop: 'Option A (Cochrane 2026 / Spanish Consensus): Amoxicillin 2 g (or 2–3 g) PO 1 hr prior — OR Option B (Momand 2024 / Misch Cat 1 / EAO): No antibiotic (0.12% CHX only)',
+          postop: 'None — do NOT extend post-op antibiotics in healthy uncomplicated healed-site placements.',
+          rinse: '0.12% Chlorhexidine (Peridex) pre-op (and post-op per protocol).'
+        },
+        allergy: {
+          preop: 'Option A (Spanish Consensus): Azithromycin 500 mg PO 1 hr prior — OR Option B (Momand 2024 / Misch Cat 1): No antibiotic (0.12% CHX only)',
+          postop: 'None — avoid routine post-op antibiotics.',
+          rinse: '0.12% Chlorhexidine (Peridex) pre-op (and post-op per protocol).'
+        },
+        evidence: 'Cochrane 2026 (RR 0.34, NNT 19) supports a single pre-op 2 g Amoxicillin dose; Momand 2024 strictly limited to double-blind placebo RCTs in healed sites found RR 1.10 (NNT 143 overall) and favors avoiding routine prophylaxis. Both agree multi-dose post-op regimens add no benefit.',
+        warning: 'Avoid Clindamycin (6.5% vs 0% failure in Santamaría Arrieta 2022; 3.1×–10× failure in Cadaver Course; adverse events occurred only in Clindamycin arm in Cochrane 2026).'
+      },
+      gbr_graft: {
+        misch: 'Misch Cat 2–3 · Moderate to Mod–High',
+        badgeCls: 'bg-teal-100 text-teal-800 border-teal-200',
+        noAllergy: {
+          preop: 'Amoxicillin 2–3 g PO 1 hr prior to surgery',
+          postop: 'Spanish Consensus: Single pre-op dose for routine bone regeneration | Misch Cat 2 (socket pres.): +1 post-op dose | Misch Cat 3 (multiple implants + extensive flap / GBR + membrane): 500 mg q8h × 3 days',
+          rinse: '0.12% CHX (Peridex) pre-op + BID until suture removal.'
+        },
+        allergy: {
+          preop: 'Azithromycin 500 mg PO 1 hr prior to surgery',
+          postop: 'Single pre-op dose for routine GBR; if Misch Cat 3 extensive grafting, consider Azithromycin 250 mg QD × 3 days.',
+          rinse: '0.12% CHX (Peridex) pre-op + BID until suture removal.'
+        },
+        evidence: 'Do NOT mix antibiotics directly into bone graft material (lowers local pH). Payer 2020 (included in Momand 2024, 100% simultaneous GBR, n=236) found no statistically significant benefit of adding 3-day post-op Amoxicillin over placebo (2.6% vs 0.8% failure).',
+        warning: 'Avoid Clindamycin; reserve extended 3-day coverage for extensive flaps, membranes, or compromised healing.'
+      },
+      immediate_socket: {
+        misch: 'Misch Cat 2–3 · Moderate to Mod–High',
+        badgeCls: 'bg-amber-100 text-amber-900 border-amber-200',
+        noAllergy: {
+          preop: 'Amoxicillin 2–3 g PO 1 hr prior to surgery',
+          postop: 'Amoxicillin 875 mg BID (Spanish Consensus) OR 500 mg q8h (Karameh/Salgado-Peralvo Table 2) × 5–7 days',
+          rinse: '0.12% CHX (Peridex) pre-op + BID until suture removal.'
+        },
+        allergy: {
+          preop: 'Azithromycin 500 mg PO 1 hr prior (Table 2 alternatives: Clarithromycin 500 mg or Metronidazole 1 g)',
+          postop: 'Azithromycin 250 mg QD × 5–7 days (Table 2 alternatives: Clarithromycin 250 mg q12h or Metronidazole 500 mg q6h × 5–7 days)',
+          rinse: '0.12% CHX (Peridex) pre-op + BID until suture removal.'
+        },
+        evidence: 'Immediate implants into sites with apical pathology fail up to 3× more often (Karameh 2023). In Momand 2024, the two RCTs containing immediate sockets (Esposito 2008 & 2010) had the highest placebo failure rates (5.1% & 4.7%); treat fresh extraction sockets as potentially chronically infected.',
+        warning: 'Karameh Table 2 lists Clindamycin 600 mg / 300 mg q6h as a legacy option, but your Cadaver Course warns PCN-allergic immediate implants carry up to 10× higher failure with Clindamycin — prefer Azithromycin.'
+      },
+      sinus_block: {
+        misch: 'Misch Cat 4 · High / Very High (Lateral Window)',
+        badgeCls: 'bg-rose-100 text-rose-800 border-rose-200',
+        noAllergy: {
+          preop: 'Augmentin (Amoxicillin/Clavulanate) 875 mg BID starting 1 DAY PRIOR to surgery (ensures sinus tissue levels before entry)',
+          postop: 'Augmentin 875 mg BID × 5–7 days post-op (covers high incidence of beta-lactamase pathogens in maxillary sinus)',
+          rinse: '0.12% CHX (Peridex) BID until suture removal and full tissue closure.'
+        },
+        allergy: {
+          preop: 'Ciprofloxacin 500 mg BID starting 1 DAY PRIOR to surgery (Spanish Consensus)',
+          postop: 'Ciprofloxacin 500 mg BID × 7 days post-op (or cephalosporin if non-anaphylactic PCN allergy per Misch Cat 4)',
+          rinse: '0.12% CHX (Peridex) BID until suture removal and full tissue closure.'
+        },
+        evidence: 'Both Spanish Consensus 2022 and Misch Table 1 (Karameh 2023) classify lateral wall sinus augmentation as Very High infection risk requiring pre-loading 1 day prior with beta-lactamase coverage (Augmentin preferred).',
+        warning: 'Confirm sinus health on CBCT and consider post-op steroid for extensive Triangular/Trapezoidal flaps.'
+      },
+      high_risk_host: {
+        misch: 'Misch Cat 4 · High Risk Host',
+        badgeCls: 'bg-orange-100 text-orange-800 border-orange-200',
+        noAllergy: {
+          preop: 'Amoxicillin 2 g PO 1 hr prior (AHA/ESC endocarditis baseline; or Augmentin if sinus involvement)',
+          postop: 'Misch Cat 4 (immunocompromised + grafting/multiple implants): 3 doses/day × 5 days; coordinate with physician for ASA III+',
+          rinse: '0.12% CHX (Peridex) pre-op + BID until suture removal.'
+        },
+        allergy: {
+          preop: 'Azithromycin 500 mg PO 1 hr prior (confirm AHA endocarditis-specific guidance with patient\'s cardiologist if prosthetic valve / prior IE)',
+          postop: 'Azithromycin 250 mg QD × 5 days if immunocompromised w/ surgical grafting.',
+          rinse: '0.12% CHX (Peridex) pre-op + BID until suture removal.'
+        },
+        evidence: 'Cochrane 2026, Momand 2024, and Karameh 2023 all explicitly agree prophylaxis IS indicated for patients at risk of infective endocarditis, impaired host response (uncontrolled DM, immunosuppression), or prolonged/extensive surgeries.',
+        warning: 'Check Rasner Red Flags & ASA Calculator (ASA III+ requires Doctor Review and medical clearance).'
+      },
+      prosthetic_stage2: {
+        misch: 'Misch Cat 1 · Low Risk',
+        badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        noAllergy: {
+          preop: 'No preventive antibiotic treatment needed (unless patient requires AHA endocarditis prophylaxis for gingival manipulation).',
+          postop: 'None.',
+          rinse: '0.12% CHX (Peridex) pre-op as needed for 2nd-stage uncovering.'
+        },
+        allergy: {
+          preop: 'No preventive antibiotic treatment needed (unless AHA endocarditis prophylaxis applies).',
+          postop: 'None.',
+          rinse: '0.12% CHX (Peridex) pre-op as needed for 2nd-stage uncovering.'
+        },
+        evidence: 'Spanish Consensus 2022 and Misch Cat 1 both confirm no routine antibiotics are indicated during 2nd-stage uncovering or prosthetic impression/delivery phases in healthy patients.',
+        warning: 'Confirm manufacturer torque specs (35 Ncm straight / 15 Ncm angled) and 10-minute retorque.'
+      },
+      peri_implantitis: {
+        misch: 'Therapeutic · Biofilm + Chemical Adjunct',
+        badgeCls: 'bg-purple-100 text-purple-800 border-purple-200',
+        noAllergy: {
+          preop: 'Peri-implant mucositis (no bone loss): Non-surgical mechanical debridement + hygiene + antiseptic rinse (no systemic abx).',
+          postop: 'Peri-implantitis (with bone loss): Surgical access to remove granulation tissue & decontaminate surface + Local Antibiotic (Minocycline/Arestin, Doxycycline/Atridox, or Metronidazole/Elyzol). Reserve systemic Amoxicillin + Metronidazole for recurrent/refractory cases only.',
+          rinse: '0.12% CHX or alcohol-free StellaLife / ClōSYS during healing.'
+        },
+        allergy: {
+          preop: 'Peri-implant mucositis: Non-surgical mechanical debridement + CHX/hygiene (no systemic abx).',
+          postop: 'Peri-implantitis (bone loss): Surgical decontamination + Local Antibiotic (Minocycline/Arestin, Doxycycline/Atridox, or Metronidazole/Elyzol — non-penicillin options!). Reserve systemic Metronidazole/macrolide combinations for refractory cases.',
+          rinse: '0.12% CHX or alcohol-free StellaLife / ClōSYS during healing.'
+        },
+        evidence: 'Karameh 2023: Local antibiotics halved BoP probability and reduced PPD by ~0.30 mm on average (Toledano et al.), improving BoP & PPD up to 12 mo when paired with debridement. Systemic antibiotics showed no added PPD benefit with routine surgery (Oen et al.), and combining local + systemic showed no lasting added efficacy.',
+        warning: 'Mechanical biofilm removal is mandatory — antibiotics alone cannot resolve peri-implantitis.'
+      }
+    };
+
+    function renderAntibioticsRegimen() {
+      const sel = document.getElementById('abx-scenario');
+      const card = document.getElementById('abx-regimen-card');
+      const btnNo = document.getElementById('abx-pcn-no');
+      const btnYes = document.getElementById('abx-pcn-yes');
+      if (!sel || !card) return;
+
+      const activeBtn = 'py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition';
+      const idleBtn = 'py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      if (btnNo && btnYes) {
+        btnNo.className = abxPcnAllergy ? idleBtn : activeBtn;
+        btnYes.className = abxPcnAllergy ? 'py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white shadow-xs transition' : idleBtn;
+      }
+
+      const item = ABX_REGIMENS[sel.value] || ABX_REGIMENS.simple_healed;
+      const plan = abxPcnAllergy ? item.allergy : item.noAllergy;
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${item.badgeCls}">${escapeHtml(item.misch)}</span>
+          <span class="text-[11px] font-semibold ${abxPcnAllergy ? 'text-rose-700' : 'text-teal-800'}">
+            ${abxPcnAllergy ? 'Penicillin-Allergic Protocol' : 'Standard (No PCN Allergy)'}
+          </span>
+        </div>
+        <div class="grid grid-cols-1 gap-2 pt-1">
+          <div class="bg-white rounded-lg border border-teal-100 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700 mb-0.5">Pre-Op / Primary</div>
+            <div class="text-xs font-medium text-slate-900 leading-relaxed">${escapeHtml(plan.preop)}</div>
+          </div>
+          <div class="bg-white rounded-lg border border-teal-100 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Post-Op / Adjunct</div>
+            <div class="text-xs text-slate-800 leading-relaxed">${escapeHtml(plan.postop)}</div>
+          </div>
+          <div class="bg-white rounded-lg border border-teal-100 p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Antiseptic Rinse</div>
+            <div class="text-xs text-slate-800">${escapeHtml(plan.rinse)}</div>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-700 leading-relaxed pt-1"><strong>Evidence:</strong> ${escapeHtml(item.evidence)}</p>
+        <p class="text-[11px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 leading-relaxed"><strong>Clinical Caution:</strong> ${escapeHtml(item.warning)}</p>
+      `;
     }
 
     function renderChat() {
@@ -2356,10 +2772,31 @@
       saveState();
       renderWorkspaceTabs();
     });
+    document.getElementById('ws-tab-antibiotics').addEventListener('click', () => {
+      state.activeWsTab = 'antibiotics';
+      saveState();
+      renderWorkspaceTabs();
+      renderAntibioticsRegimen();
+      if (window.lucide) window.lucide.createIcons();
+    });
     document.getElementById('ws-tab-caselog').addEventListener('click', () => {
       state.activeWsTab = 'caselog';
       saveState();
       renderWorkspaceTabs();
+    });
+    document.getElementById('abx-scenario').addEventListener('change', () => renderAntibioticsRegimen());
+    document.getElementById('abx-pcn-no').addEventListener('click', () => {
+      abxPcnAllergy = false;
+      renderAntibioticsRegimen();
+    });
+    document.getElementById('abx-pcn-yes').addEventListener('click', () => {
+      abxPcnAllergy = true;
+      renderAntibioticsRegimen();
+    });
+    document.getElementById('btn-abx-ask-chat').addEventListener('click', () => {
+      state.activeMobileTab = 'chat';
+      renderMobileTabs();
+      handleSendMessage('Compare all implant antibiotic regimens and evidence (Cochrane 2026 vs Momand 2024 vs Misch 2023 vs Spanish Consensus)');
     });
 
     document.getElementById('caselog-search').addEventListener('input', () => {
