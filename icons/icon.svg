@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="55%" stop-color="#0a4f4a"/>
+      <stop offset="100%" stop-color="#042f2e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="44%" r="48%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#042f2e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crown" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="collar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="45%" stop-color="#fcd34d"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="titanium" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#94a3b8"/>
+      <stop offset="38%" stop-color="#f1f5f9"/>
+      <stop offset="72%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded square app tile -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="236" r="205" fill="url(#glow)"/>
+
+  <!-- Porcelain Molar Crown -->
+  <path d="M138 148
+           C138 92, 182 68, 222 80
+           C238 85, 246 96, 256 96
+           C266 96, 274 85, 290 80
+           C330 68, 374 92, 374 148
+           C374 196, 350 232, 326 246
+           L186 246
+           C162 232, 138 196, 138 148 Z"
+        fill="url(#crown)" stroke="#e2e8f0" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Subtle crown specular shine -->
+  <path d="M168 134 C168 108, 188 94, 210 98"
+        fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity="0.85"/>
+  <!-- Subtle occlusal groove -->
+  <path d="M236 120 Q256 134 276 120"
+        fill="none" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Anodized Gold Abutment Collar -->
+  <rect x="190" y="242" width="132" height="32" rx="10" fill="url(#collar)" stroke="#fef3c7" stroke-width="3"/>
+
+  <!-- Titanium Implant Body (tapered cylinder + rounded apex) -->
+  <path d="M196 274 L316 274 L298 418 C295 438, 278 450, 256 450 C234 450, 217 438, 214 418 Z"
+        fill="url(#titanium)"/>
+
+  <!-- High-Contrast Screw Threads (clear even at 16x16 bookmark size) -->
+  <g stroke="#042f2e" stroke-width="14" stroke-linecap="round">
+    <line x1="184" y1="306" x2="328" y2="294"/>
+    <line x1="190" y1="344" x2="322" y2="332"/>
+    <line x1="197" y1="382" x2="315" y2="370"/>
+    <line x1="206" y1="418" x2="306" y2="408"/>
+  </g>
+  <!-- Bright metallic thread crests -->
+  <g stroke="#f8fafc" stroke-width="7" stroke-linecap="round" opacity="0.9">
+    <line x1="186" y1="295" x2="326" y2="283"/>
+    <line x1="192" y1="333" x2="320" y2="321"/>
+    <line x1="199" y1="371" x2="313" y2="359"/>
+    <line x1="208" y1="407" x2="304" y2="397"/>
+  </g>
+</svg>
