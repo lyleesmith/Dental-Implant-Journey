@@ -1137,9 +1137,16 @@
       <div class="p-5 space-y-4 overflow-y-auto thin-scroll flex-1">
         <!-- Optional Office / Custom Note Bar -->
         <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Optional Header Personalization (Saved Locally)</span>
-            <span class="text-[10px] text-slate-500">Included automatically on exported PDFs</span>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">PDF Style &amp; Header Personalization (Saved Locally)</span>
+            <div class="inline-flex items-center gap-1 bg-slate-200/80 p-0.5 rounded-lg">
+              <button id="pdf-theme-color" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-teal-600 text-white shadow-xs transition">
+                Color (Email)
+              </button>
+              <button id="pdf-theme-bw" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-700 hover:text-slate-900 transition">
+                Black &amp; White (Print)
+              </button>
+            </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
@@ -1170,7 +1177,7 @@
                 <h4 class="text-sm font-semibold text-slate-900">Dental Implant Surgery: Pre-Op &amp; Post-Op Guide</h4>
               </div>
               <p class="text-xs text-slate-600 leading-relaxed">
-                All-in-one single-page patient handout combining pre-op prep, medication/antibiotic guidance, your OTC ibuprofen/acetaminophen regimen, alcohol-free ClōSYS / StellaLife post-op rinse instructions, smoking &amp; flipper precautions, 1-week swelling vs. infection rule, and 2-week follow-up.
+                All-in-one single-page patient handout combining pre-op prep, medication/antibiotic guidance, your OTC ibuprofen/acetaminophen regimen, alcohol-free ClōSYS post-op rinse instructions, smoking &amp; flipper precautions, 1-week swelling vs. infection rule, and 2-week follow-up.
               </p>
             </div>
             <div class="flex sm:flex-col gap-1.5 shrink-0">
@@ -2171,7 +2178,7 @@
           title: 'Patient Instruction PDFs Ready to Export',
           text: 'Opened your Patient Instruction Handouts studio with 4 clean 1-page Letter PDFs ready to download, email, or print:',
           steps: [
-            'Dental Implant Surgery: Combined Pre-Op & Post-Op Guide (1-Page Master Sheet) — integrates pre-op prep/antibiotics, OTC 600 mg Ibuprofen + 1,000 mg Acetaminophen protocol, alcohol-free ClōSYS / StellaLife post-op rinses, smoking & flipper precautions, 1-week swelling vs. infection rule, and 2-week follow-up.',
+            'Dental Implant Surgery: Combined Pre-Op & Post-Op Guide (1-Page Master Sheet, Color or Black & White) — integrates pre-op prep/antibiotics, OTC 600 mg Ibuprofen + 1,000 mg Acetaminophen protocol, alcohol-free ClōSYS post-op rinses, smoking & flipper precautions, 1-week swelling vs. infection rule, and 2-week follow-up.',
             'Post-Op Instructions: Tooth Extraction (1-Page PDF)',
             'Post-Op Instructions: Tooth Extraction with Bone Graft & Collagen Plug (1-Page PDF)',
             'Post-Op Instructions: Tooth Extraction with Non-Resorbable Membrane Placement (1-Page PDF)'
@@ -3783,6 +3790,20 @@
 
     // --- Patient Handout 1-Page PDF Export & Print Studio ---
     const OFFICE_PREFS_KEY = 'lyle_implant_office_v1';
+    let pdfTheme = 'color'; // 'color' | 'bw'
+
+    function updatePdfThemeUi() {
+      const btnColor = document.getElementById('pdf-theme-color');
+      const btnBw = document.getElementById('pdf-theme-bw');
+      if (!btnColor || !btnBw) return;
+      const isBw = pdfTheme === 'bw';
+      btnColor.className = isBw
+        ? 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-700 hover:text-slate-900 transition'
+        : 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-teal-600 text-white shadow-xs transition';
+      btnBw.className = isBw
+        ? 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-900 text-white shadow-xs transition'
+        : 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-700 hover:text-slate-900 transition';
+    }
 
     function loadOfficePrefs() {
       try {
@@ -3790,7 +3811,9 @@
         if (saved.doctorName) document.getElementById('pdf-doctor-name').value = saved.doctorName;
         if (saved.officePhone) document.getElementById('pdf-office-phone').value = saved.officePhone;
         if (saved.customNote) document.getElementById('pdf-custom-note').value = saved.customNote;
+        if (saved.pdfTheme === 'bw' || saved.pdfTheme === 'color') pdfTheme = saved.pdfTheme;
       } catch (e) {}
+      updatePdfThemeUi();
     }
 
     function getOfficePrefs() {
@@ -3798,9 +3821,9 @@
       const officePhone = (document.getElementById('pdf-office-phone')?.value || '').trim();
       const customNote = (document.getElementById('pdf-custom-note')?.value || '').trim();
       try {
-        localStorage.setItem(OFFICE_PREFS_KEY, JSON.stringify({ doctorName, officePhone, customNote }));
+        localStorage.setItem(OFFICE_PREFS_KEY, JSON.stringify({ doctorName, officePhone, customNote, pdfTheme }));
       } catch (e) {}
-      return { doctorName, officePhone, customNote };
+      return { doctorName, officePhone, customNote, pdfTheme };
     }
 
     function openHandoutsModal() {
@@ -3835,7 +3858,7 @@
         preopBullets: [
           'Medications & Antibiotics: Take any prescribed pre-op antibiotic exactly as directed (typically 1 hour prior to surgery, or 1 day prior for sinus procedures). Continue your regular daily medications unless Dr. Smith advised a temporary adjustment (such as blood thinners).',
           'Health Updates: Notify our office before your appointment if your medical history, medications, or allergies have changed.',
-          'Food & Comfort: Eat a light meal 1–2 hours before surgery (unless sedation fasting was specifically instructed) and wear comfortable clothing.',
+          'Food & Comfort: Eat a light, nutritious meal 1–2 hours before your appointment and wear comfortable clothing.',
           'Day-of Prep: Brush and floss normally before arriving and avoid tobacco, vaping, or alcohol. You will rinse with an antimicrobial rinse (Peridex) in the office right before surgery.'
         ],
         leftSections: [
@@ -3865,7 +3888,7 @@
             bullets: [
               'First 24 Hours: Do NOT rinse your mouth for the first 24 hours so the initial healing clot stabilizes.',
               'Gentle Rinsing (Starting Day 2): Gently swish after meals — let liquid fall out of your mouth rather than spitting forcefully until Day 3.',
-              'Recommended Post-Op Rinses: Use warm salt water (½ tsp salt in 8 oz water) AND/OR an alcohol-free, non-irritating post-op rinse such as ClōSYS (Ultra Sensitive Unflavored or Sensitive Gentle Mint) or the StellaLife VEGA Recovery Kit. Alcohol-free rinses protect delicate healing gum tissue better than harsh alcohol rinses.',
+              'Recommended Post-Op Rinses: Use warm salt water (½ tsp salt in 8 oz water) AND/OR an alcohol-free, non-irritating post-op rinse such as ClōSYS (Ultra Sensitive Unflavored or Sensitive Gentle Mint). Alcohol-free rinses protect delicate healing gum tissue better than harsh alcohol rinses.',
               'Brushing: Brush and floss all other teeth normally. Do NOT brush directly over the surgical site for 5–7 days, and avoid electric toothbrushes or water flossers near the implant or stitches until cleared.'
             ]
           },
@@ -4048,37 +4071,62 @@
       }
 
       const prefs = getOfficePrefs();
+      const isBw = prefs.pdfTheme === 'bw';
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' });
       const pageW = 612;
       const marginX = 36;
       const contentW = pageW - marginX * 2;
 
-      // Top Teal Banner
-      doc.setFillColor(15, 118, 110); // #0f766e
-      doc.rect(0, 0, pageW, 56, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(14);
-      doc.text(pdfSafe(spec.title), marginX, 24);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9.5);
-      doc.setTextColor(204, 251, 241);
-      doc.text(pdfSafe(spec.subtitle), marginX, 40);
-
-      // Right-aligned Doctor & Office Phone
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text(pdfSafe(prefs.doctorName), pageW - marginX, 25, { align: 'right' });
-      if (prefs.officePhone) {
+      // Top Header (Color Teal Banner vs. Ink-Saving Black & White Header)
+      if (isBw) {
+        doc.setTextColor(0, 0, 0);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14.5);
+        doc.text(pdfSafe(spec.title), marginX, 26);
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
+        doc.setFontSize(9.5);
+        doc.setTextColor(40, 40, 40);
+        doc.text(pdfSafe(spec.subtitle), marginX, 41);
+
+        doc.setTextColor(0, 0, 0);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text(pdfSafe(prefs.doctorName), pageW - marginX, 26, { align: 'right' });
+        if (prefs.officePhone) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9);
+          doc.setTextColor(40, 40, 40);
+          doc.text(pdfSafe('Office: ' + prefs.officePhone), pageW - marginX, 41, { align: 'right' });
+        }
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(1.5);
+        doc.line(marginX, 50, pageW - marginX, 50);
+      } else {
+        doc.setFillColor(15, 118, 110); // #0f766e
+        doc.rect(0, 0, pageW, 56, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.text(pdfSafe(spec.title), marginX, 24);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
         doc.setTextColor(204, 251, 241);
-        doc.text(pdfSafe('Office: ' + prefs.officePhone), pageW - marginX, 40, { align: 'right' });
+        doc.text(pdfSafe(spec.subtitle), marginX, 40);
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text(pdfSafe(prefs.doctorName), pageW - marginX, 25, { align: 'right' });
+        if (prefs.officePhone) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9);
+          doc.setTextColor(204, 251, 241);
+          doc.text(pdfSafe('Office: ' + prefs.officePhone), pageW - marginX, 40, { align: 'right' });
+        }
       }
 
-      let y = 72;
+      let y = 70;
 
       // Optional Custom Patient Note (on combined sheet)
       if (key === 'implant_combined' && prefs.customNote) {
@@ -4086,10 +4134,18 @@
         doc.setFontSize(8.5);
         const noteLines = doc.splitTextToSize(pdfSafe('Personalized Note / Rx: ' + prefs.customNote), contentW - 18);
         const boxH = noteLines.length * 10.5 + 10;
-        doc.setFillColor(255, 251, 235);
-        doc.setDrawColor(245, 158, 11);
-        doc.roundedRect(marginX, y - 10, contentW, boxH, 4, 4, 'FD');
-        doc.setTextColor(120, 53, 15);
+        if (isBw) {
+          doc.setFillColor(248, 248, 248);
+          doc.setDrawColor(0, 0, 0);
+          doc.setLineWidth(0.9);
+          doc.roundedRect(marginX, y - 10, contentW, boxH, 4, 4, 'FD');
+          doc.setTextColor(0, 0, 0);
+        } else {
+          doc.setFillColor(255, 251, 235);
+          doc.setDrawColor(245, 158, 11);
+          doc.roundedRect(marginX, y - 10, contentW, boxH, 4, 4, 'FD');
+          doc.setTextColor(120, 53, 15);
+        }
         doc.text(noteLines, marginX + 9, y + 1);
         y += boxH + 4;
       }
@@ -4097,7 +4153,8 @@
       // Intro paragraph
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(spec.layout === 'combined_two_col' ? 8.3 : 9.2);
-      doc.setTextColor(30, 41, 59);
+      if (isBw) doc.setTextColor(0, 0, 0);
+      else doc.setTextColor(30, 41, 59);
       const introLines = doc.splitTextToSize(pdfSafe(spec.intro), contentW);
       doc.text(introLines, marginX, y);
       y += introLines.length * (spec.layout === 'combined_two_col' ? 10.2 : 12) + 6;
@@ -4106,16 +4163,19 @@
         let cy = startY;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(fontSize + 0.6);
-        doc.setTextColor(15, 118, 110);
+        if (isBw) doc.setTextColor(0, 0, 0);
+        else doc.setTextColor(15, 118, 110);
         doc.text(pdfSafe(heading), x, cy);
-        doc.setDrawColor(203, 213, 225);
+        if (isBw) doc.setDrawColor(60, 60, 60);
+        else doc.setDrawColor(203, 213, 225);
         doc.setLineWidth(0.6);
         doc.line(x, cy + 3, x + width, cy + 3);
         cy += lineH + 2;
 
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(fontSize);
-        doc.setTextColor(15, 23, 42);
+        if (isBw) doc.setTextColor(0, 0, 0);
+        else doc.setTextColor(15, 23, 42);
         bullets.forEach(raw => {
           const isSub = raw.startsWith('  • ');
           const clean = pdfSafe(isSub ? raw.slice(4) : raw);
@@ -4126,7 +4186,8 @@
             doc.text('-', x + indent - 5, cy);
             doc.setFont('helvetica', 'normal');
           } else {
-            doc.setFillColor(15, 118, 110);
+            if (isBw) doc.setFillColor(0, 0, 0);
+            else doc.setFillColor(15, 118, 110);
             doc.circle(x + indent - 3, cy - 2.6, 1.45, 'F');
           }
           doc.text(wrapped, x + indent + 2, cy);
@@ -4136,7 +4197,7 @@
       }
 
       if (spec.layout === 'combined_two_col') {
-        // Pre-Op Box (full width, soft teal tint)
+        // Pre-Op Box (full width)
         const preFont = 8.1;
         const preLineH = 10.2;
         let preCalcH = 18;
@@ -4145,23 +4206,31 @@
           preCalcH += lines.length * preLineH + 2;
           return lines;
         });
-        doc.setFillColor(240, 253, 250);
-        doc.setDrawColor(153, 246, 228);
+        if (isBw) {
+          doc.setFillColor(250, 250, 250);
+          doc.setDrawColor(40, 40, 40);
+        } else {
+          doc.setFillColor(240, 253, 250);
+          doc.setDrawColor(153, 246, 228);
+        }
         doc.setLineWidth(0.8);
         doc.roundedRect(marginX, y - 4, contentW, preCalcH + 4, 5, 5, 'FD');
 
         let py = y + 9;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8.8);
-        doc.setTextColor(15, 118, 110);
+        if (isBw) doc.setTextColor(0, 0, 0);
+        else doc.setTextColor(15, 118, 110);
         doc.text(pdfSafe(spec.preopTitle), marginX + 10, py);
         py += 12;
 
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(preFont);
-        doc.setTextColor(15, 23, 42);
+        if (isBw) doc.setTextColor(0, 0, 0);
+        else doc.setTextColor(15, 23, 42);
         preWrapped.forEach(lines => {
-          doc.setFillColor(15, 118, 110);
+          if (isBw) doc.setFillColor(0, 0, 0);
+          else doc.setFillColor(15, 118, 110);
           doc.circle(marginX + 12, py - 2.6, 1.45, 'F');
           doc.text(lines, marginX + 18, py);
           py += lines.length * preLineH + 2;
@@ -4187,18 +4256,25 @@
         y += 2;
       }
 
-      // Rose "When to Call Us" Callout Box
+      // "When to Call Us" Callout Box
       const callCols = spec.layout === 'combined_two_col';
       const callBoxH = callCols ? 50 : (spec.callUsBullets.length * 12 + 28);
       if (y + callBoxH > 742) y = 742 - callBoxH;
-      doc.setFillColor(255, 241, 242);
-      doc.setDrawColor(253, 164, 175);
-      doc.setLineWidth(0.8);
+      if (isBw) {
+        doc.setFillColor(248, 248, 248);
+        doc.setDrawColor(0, 0, 0);
+        doc.setLineWidth(1.1);
+      } else {
+        doc.setFillColor(255, 241, 242);
+        doc.setDrawColor(253, 164, 175);
+        doc.setLineWidth(0.8);
+      }
       doc.roundedRect(marginX, y, contentW, callBoxH, 5, 5, 'FD');
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.8);
-      doc.setTextColor(159, 18, 57);
+      if (isBw) doc.setTextColor(0, 0, 0);
+      else doc.setTextColor(159, 18, 57);
       const callHeaderText = prefs.officePhone
         ? `${spec.callUsHeading}  |  Call ${prefs.officePhone}`
         : spec.callUsHeading;
@@ -4206,20 +4282,23 @@
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(callCols ? 8.1 : 8.8);
-      doc.setTextColor(136, 19, 55);
+      if (isBw) doc.setTextColor(0, 0, 0);
+      else doc.setTextColor(136, 19, 55);
       if (callCols) {
         const halfW = (contentW - 24) / 2;
         spec.callUsBullets.forEach((b, idx) => {
           const cx = marginX + 10 + (idx % 2) * halfW;
           const cy = y + 28 + Math.floor(idx / 2) * 13;
-          doc.setFillColor(159, 18, 57);
+          if (isBw) doc.setFillColor(0, 0, 0);
+          else doc.setFillColor(159, 18, 57);
           doc.circle(cx + 2, cy - 2.6, 1.45, 'F');
           doc.text(pdfSafe(b), cx + 8, cy);
         });
       } else {
         let cy = y + 28;
         spec.callUsBullets.forEach(b => {
-          doc.setFillColor(159, 18, 57);
+          if (isBw) doc.setFillColor(0, 0, 0);
+          else doc.setFillColor(159, 18, 57);
           doc.circle(marginX + 12, cy - 2.6, 1.45, 'F');
           doc.text(pdfSafe(b), marginX + 18, cy);
           cy += 12;
@@ -4230,21 +4309,25 @@
       const footY = Math.min(762, y + callBoxH + 16);
       doc.setFont('helvetica', 'italic');
       doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
+      if (isBw) doc.setTextColor(40, 40, 40);
+      else doc.setTextColor(71, 85, 105);
       doc.text(pdfSafe(spec.closing), marginX, footY);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
+      if (isBw) doc.setTextColor(0, 0, 0);
+      else doc.setTextColor(15, 23, 42);
       doc.text(pdfSafe('Thank you, ' + prefs.doctorName), marginX, footY + 13);
 
-      doc.save(spec.filename);
-      showToast(`Downloaded ${spec.filename} (${doc.getNumberOfPages()} page)`);
+      const outFilename = isBw ? spec.filename.replace(/\.pdf$/i, '-BW.pdf') : spec.filename;
+      doc.save(outFilename);
+      showToast(`Downloaded ${outFilename} (${doc.getNumberOfPages()} page)`);
     }
 
     function previewHandoutHtml(key) {
       const spec = PATIENT_HANDOUTS[key];
       if (!spec) return;
       const prefs = getOfficePrefs();
+      const isBw = prefs.pdfTheme === 'bw';
       const renderSectionHtml = s => `
         <div class="sec">
           <h3>${escapeHtml(s.heading)}</h3>
@@ -4281,24 +4364,24 @@
           * { box-sizing: border-box; }
           body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; margin: 0; padding: 20px; background: #f1f5f9; }
           .sheet { max-width: 8.5in; margin: 0 auto; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 20px rgba(15,23,42,.08); }
-          .hdr { background: #0f766e; color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+          .hdr { background: ${isBw ? '#fff' : '#0f766e'}; color: ${isBw ? '#000' : '#fff'}; ${isBw ? 'border-bottom: 2px solid #000;' : ''} padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
           .hdr h1 { margin: 0; font-size: 18px; }
-          .hdr p { margin: 2px 0 0; font-size: 12px; color: #ccfbf1; }
+          .hdr p { margin: 2px 0 0; font-size: 12px; color: ${isBw ? '#333' : '#ccfbf1'}; }
           .hdr-right { text-align: right; font-size: 12px; }
           .hdr-right strong { display: block; font-size: 13px; }
           .content { padding: 16px 24px 18px; font-size: ${spec.layout === 'combined_two_col' ? '11px' : '12px'}; line-height: 1.4; }
-          .intro { margin: 0 0 10px; color: #334155; }
-          .note-box { background: #fffbeb; border: 1px solid #f59e0b; color: #78350f; border-radius: 6px; padding: 7px 10px; margin-bottom: 10px; font-size: 11px; }
-          .preop-box { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
-          .preop-box h3 { margin: 0 0 5px; font-size: 11.5px; color: #0f766e; letter-spacing: .03em; }
+          .intro { margin: 0 0 10px; color: ${isBw ? '#111' : '#334155'}; }
+          .note-box { background: ${isBw ? '#f8f8f8' : '#fffbeb'}; border: 1px solid ${isBw ? '#000' : '#f59e0b'}; color: ${isBw ? '#000' : '#78350f'}; border-radius: 6px; padding: 7px 10px; margin-bottom: 10px; font-size: 11px; }
+          .preop-box { background: ${isBw ? '#fafafa' : '#f0fdfa'}; border: 1px solid ${isBw ? '#333' : '#99f6e4'}; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+          .preop-box h3 { margin: 0 0 5px; font-size: 11.5px; color: ${isBw ? '#000' : '#0f766e'}; letter-spacing: .03em; }
           .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
           .sec { margin-bottom: 10px; }
-          .sec h3 { margin: 0 0 5px; font-size: 11.5px; color: #0f766e; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; }
+          .sec h3 { margin: 0 0 5px; font-size: 11.5px; color: ${isBw ? '#000' : '#0f766e'}; border-bottom: 1px solid ${isBw ? '#333' : '#cbd5e1'}; padding-bottom: 2px; }
           ul { margin: 0; padding-left: 16px; }
           li { margin-bottom: 3.5px; }
           li.sub { margin-left: 14px; list-style-type: circle; }
-          .call-box { background: #fff1f2; border: 1px solid #fda4af; border-radius: 8px; padding: 9px 14px; margin-top: 8px; color: #881337; }
-          .call-box h3 { margin: 0 0 4px; font-size: 11.5px; color: #9f1239; }
+          .call-box { background: ${isBw ? '#f8f8f8' : '#fff1f2'}; border: ${isBw ? '1.5px solid #000' : '1px solid #fda4af'}; border-radius: 8px; padding: 9px 14px; margin-top: 8px; color: ${isBw ? '#000' : '#881337'}; }
+          .call-box h3 { margin: 0 0 4px; font-size: 11.5px; color: ${isBw ? '#000' : '#9f1239'}; }
           .call-grid { display: grid; grid-template-columns: ${spec.layout === 'combined_two_col' ? '1fr 1fr' : '1fr'}; gap: 2px 16px; }
           .footer { margin-top: 10px; font-size: 11.5px; color: #475569; }
           .footer strong { display: block; margin-top: 4px; color: #0f172a; }
@@ -4325,6 +4408,16 @@
     }
 
     document.getElementById('btn-patient-pdfs').addEventListener('click', openHandoutsModal);
+    document.getElementById('pdf-theme-color').addEventListener('click', () => {
+      pdfTheme = 'color';
+      updatePdfThemeUi();
+      getOfficePrefs();
+    });
+    document.getElementById('pdf-theme-bw').addEventListener('click', () => {
+      pdfTheme = 'bw';
+      updatePdfThemeUi();
+      getOfficePrefs();
+    });
     document.getElementById('modal-handouts').addEventListener('click', e => {
       if (e.target.id === 'modal-handouts') {
         document.getElementById('modal-handouts').classList.add('hidden');
