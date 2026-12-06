@@ -15,6 +15,7 @@
   <title>Implant Journey Assistant — Protocols & Checklists</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -71,6 +72,11 @@
         class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">
         <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
         <span id="firebase-status-label" class="hidden md:inline">Cloud Sync</span>
+      </button>
+      <button id="btn-patient-pdfs" type="button" title="Export 1-page patient pre-op & post-op instruction PDFs"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition">
+        <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Patient PDFs</span>
       </button>
       <button id="btn-asa-calc" type="button"
         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition">
@@ -1112,6 +1118,139 @@
     </div>
   </div>
 
+  <!-- MODAL: Patient Instruction Handout PDFs -->
+  <div id="modal-handouts" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 bg-teal-50/50 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-semibold text-slate-900 flex items-center gap-2">
+            <i data-lucide="file-down" class="w-4 h-4 text-teal-600"></i>
+            Patient Instruction Handouts (1-Page PDFs)
+          </h3>
+          <p class="text-xs text-slate-600">Export clean 1-page Letter PDFs ready to email, text, or print for patients</p>
+        </div>
+        <button type="button" class="close-modal p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto thin-scroll flex-1">
+        <!-- Optional Office / Custom Note Bar -->
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Optional Header Personalization (Saved Locally)</span>
+            <span class="text-[10px] text-slate-500">Included automatically on exported PDFs</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="pdf-doctor-name" class="block text-[11px] font-medium text-slate-700 mb-1">Doctor Signature</label>
+              <input id="pdf-doctor-name" type="text" value="Dr. Lyle Smith, DMD"
+                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+            </div>
+            <div>
+              <label for="pdf-office-phone" class="block text-[11px] font-medium text-slate-700 mb-1">Office Phone (optional)</label>
+              <input id="pdf-office-phone" type="text" placeholder="e.g. (555) 123-4567"
+                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+            </div>
+          </div>
+          <div>
+            <label for="pdf-custom-note" class="block text-[11px] font-medium text-slate-700 mb-1">Patient-Specific Pre-Op / Rx Note (optional — printed on Combined Implant Sheet)</label>
+            <input id="pdf-custom-note" type="text" placeholder="e.g. Take Amoxicillin 2g 1 hour before surgery • Follow-up suture check in 2 weeks"
+              class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+          </div>
+        </div>
+
+        <!-- 4 Handout Export Cards -->
+        <div class="space-y-2.5">
+          <!-- Featured Master 1-Page Combined Pre-Op & Post-Op Sheet -->
+          <div class="rounded-xl border-2 border-teal-300 bg-teal-50/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-teal-600 text-white">Combined 1-Page Sheet</span>
+                <h4 class="text-sm font-semibold text-slate-900">Dental Implant Surgery: Pre-Op &amp; Post-Op Guide</h4>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                All-in-one single-page patient handout combining pre-op prep, medication/antibiotic guidance, your OTC ibuprofen/acetaminophen regimen, alcohol-free ClōSYS / StellaLife post-op rinse instructions, smoking &amp; flipper precautions, 1-week swelling vs. infection rule, and 2-week follow-up.
+              </p>
+            </div>
+            <div class="flex sm:flex-col gap-1.5 shrink-0">
+              <button type="button" data-pdf-export="implant_combined"
+                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Download PDF</span>
+              </button>
+              <button type="button" data-pdf-preview="implant_combined"
+                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>Preview / Print</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Handout 2: Tooth Extraction -->
+          <div class="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5 min-w-0">
+              <h4 class="text-sm font-semibold text-slate-900">Post-Op Instructions: Tooth Extraction</h4>
+              <p class="text-xs text-slate-500">Standard tooth extraction care — gauze/black tea bag hemostasis, ice, ibuprofen/acetaminophen regimen, salt water rinse, and warning signs (1 page).</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-pdf-export="extraction_basic"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>PDF</span>
+              </button>
+              <button type="button" data-pdf-preview="extraction_basic"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>Print</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Handout 3: Extraction + Bone Graft & Collagen Plug -->
+          <div class="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5 min-w-0">
+              <h4 class="text-sm font-semibold text-slate-900">Post-Op: Extraction with Bone Graft &amp; Collagen Plug</h4>
+              <p class="text-xs text-slate-500">Socket preservation care — no pulling lip/cheek, 5–7 day smoking/brushing precautions, dissolving plug &amp; suture expectations (1 page).</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-pdf-export="extraction_graft"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>PDF</span>
+              </button>
+              <button type="button" data-pdf-preview="extraction_graft"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>Print</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Handout 4: Extraction + Non-Resorbable Membrane -->
+          <div class="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5 min-w-0">
+              <h4 class="text-sm font-semibold text-slate-900">Post-Op: Extraction with Non-Resorbable Membrane</h4>
+              <p class="text-xs text-slate-500">d-PTFE / non-resorbable membrane care — 3–6 week removal reminder, membrane protection, no electric brush/water flosser near site (1 page).</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-pdf-export="extraction_membrane"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>PDF</span>
+              </button>
+              <button type="button" data-pdf-preview="extraction_membrane"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>Print</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-400"></i>
@@ -2023,6 +2162,22 @@
             'Anticoagulants: Aspirin/Plavix usually continued; Warfarin INR < 2.5–3.0; DOACs (Eliquis/Xarelto/Pradaxa) 12–24 hr holiday (24–36 hr for severe grafting)'
           ],
           sources: ['2 Day Cadaver Course PDF.pdf (pp. 30–31, 57, 60, 102–104)', 'Karameh R & Abu-Ta\'a M (2023), Open Dent J, Vol. 17, e18742106266572', 'Esposito MAB et al. (Sept 2026), Cochrane Database Syst Rev, CD004152.pub5 (PMID 42677885)'], protocolSuggestion: { title: 'Pre-Op Medications & Antibiotics', category: 'Pre-Op & Risk' }
+        };
+      }
+
+      if (q.includes('patient pdf') || q.includes('handout') || q.includes('export pdf') || q.includes('pre-op and post-op') || q.includes('preop and postop') || q.includes('post-op pdf') || q.includes('print instructions')) {
+        openHandoutsModal();
+        return {
+          title: 'Patient Instruction PDFs Ready to Export',
+          text: 'Opened your Patient Instruction Handouts studio with 4 clean 1-page Letter PDFs ready to download, email, or print:',
+          steps: [
+            'Dental Implant Surgery: Combined Pre-Op & Post-Op Guide (1-Page Master Sheet) — integrates pre-op prep/antibiotics, OTC 600 mg Ibuprofen + 1,000 mg Acetaminophen protocol, alcohol-free ClōSYS / StellaLife post-op rinses, smoking & flipper precautions, 1-week swelling vs. infection rule, and 2-week follow-up.',
+            'Post-Op Instructions: Tooth Extraction (1-Page PDF)',
+            'Post-Op Instructions: Tooth Extraction with Bone Graft & Collagen Plug (1-Page PDF)',
+            'Post-Op Instructions: Tooth Extraction with Non-Resorbable Membrane Placement (1-Page PDF)'
+          ],
+          sources: ['Dr. Lyle Smith, DMD Patient Handouts', '2 Day Cadaver Course PDF.pdf (pp. 45, 98–103, 127)'],
+          protocolSuggestion: null
         };
       }
 
@@ -3092,6 +3247,7 @@
         document.getElementById('modal-protocol').classList.add('hidden');
         document.getElementById('modal-caselog').classList.add('hidden');
         document.getElementById('modal-auth').classList.add('hidden');
+        document.getElementById('modal-handouts').classList.add('hidden');
       });
     });
 
@@ -3623,6 +3779,570 @@
       if (e.target.id === 'modal-auth') {
         document.getElementById('modal-auth').classList.add('hidden');
       }
+    });
+
+    // --- Patient Handout 1-Page PDF Export & Print Studio ---
+    const OFFICE_PREFS_KEY = 'lyle_implant_office_v1';
+
+    function loadOfficePrefs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(OFFICE_PREFS_KEY) || '{}');
+        if (saved.doctorName) document.getElementById('pdf-doctor-name').value = saved.doctorName;
+        if (saved.officePhone) document.getElementById('pdf-office-phone').value = saved.officePhone;
+        if (saved.customNote) document.getElementById('pdf-custom-note').value = saved.customNote;
+      } catch (e) {}
+    }
+
+    function getOfficePrefs() {
+      const doctorName = (document.getElementById('pdf-doctor-name')?.value || '').trim() || 'Dr. Lyle Smith, DMD';
+      const officePhone = (document.getElementById('pdf-office-phone')?.value || '').trim();
+      const customNote = (document.getElementById('pdf-custom-note')?.value || '').trim();
+      try {
+        localStorage.setItem(OFFICE_PREFS_KEY, JSON.stringify({ doctorName, officePhone, customNote }));
+      } catch (e) {}
+      return { doctorName, officePhone, customNote };
+    }
+
+    function openHandoutsModal() {
+      loadOfficePrefs();
+      document.getElementById('modal-handouts').classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function pdfSafe(str) {
+      return String(str || '')
+        .replace(/ClōSYS/g, 'CloSYS')
+        .replace(/ō/g, 'o')
+        .replace(/½/g, '1/2')
+        .replace(/[–—]/g, '-')
+        .replace(/[‘’]/g, "'")
+        .replace(/[“”]/g, '"')
+        .replace(/≥/g, '>=')
+        .replace(/≤/g, '<=')
+        .replace(/×/g, 'x')
+        .replace(/•/g, '-')
+        .replace(/[^\x20-\x7E\n]/g, '');
+    }
+
+    const PATIENT_HANDOUTS = {
+      implant_combined: {
+        filename: 'Dental-Implant-PreOp-PostOp-Guide.pdf',
+        title: 'Dental Implant Surgery',
+        subtitle: 'Combined Pre-Operative & Post-Operative Patient Instructions',
+        layout: 'combined_two_col',
+        intro: 'Thank you for trusting us with your dental implant care. Follow these pre-operative and post-operative steps to keep your procedure smooth, comfortable, and on track for healthy healing.',
+        preopTitle: 'BEFORE YOUR SURGERY (PRE-OPERATIVE PREPARATION)',
+        preopBullets: [
+          'Medications & Antibiotics: Take any prescribed pre-op antibiotic exactly as directed (typically 1 hour prior to surgery, or 1 day prior for sinus procedures). Continue your regular daily medications unless Dr. Smith advised a temporary adjustment (such as blood thinners).',
+          'Health Updates: Notify our office before your appointment if your medical history, medications, or allergies have changed.',
+          'Food & Comfort: Eat a light meal 1–2 hours before surgery (unless sedation fasting was specifically instructed) and wear comfortable clothing.',
+          'Day-of Prep: Brush and floss normally before arriving and avoid tobacco, vaping, or alcohol. You will rinse with an antimicrobial rinse (Peridex) in the office right before surgery.'
+        ],
+        leftSections: [
+          {
+            heading: 'PROTECTING YOUR IMPLANT (DAYS 1–14)',
+            bullets: [
+              'Do NOT disturb the surgical site: Avoid touching the implant, healing cap, or stitches with your fingers or tongue, and do NOT pull or lift your lip or cheek to look at the site.',
+              'No Smoking or Vaping: Avoid smoking, vaping, or tobacco for at least 7 days (ideally 2+ weeks) — nicotine restricts blood flow and significantly increases implant or graft failure.',
+              'No Straws or Forceful Spitting: Avoid straws and forceful spitting for 3–5 days.',
+              'No Denture / Flipper Pressure: Do NOT wear a removable partial denture (RPD) or flipper over the implant site unless adjusted and approved by your doctor.',
+              'Diet & Rest: Stick to soft, cool foods for the first 48 hours (yogurt, applesauce, mashed potatoes, smoothies without straws). Do not chew on the surgical side; avoid hot, crunchy, or spicy foods. Limit strenuous activity for 48 hours.'
+            ]
+          },
+          {
+            heading: 'BLEEDING, SWELLING & PAIN CONTROL',
+            bullets: [
+              'Bleeding: Mild oozing is normal for the first 24 hours. Bite gently on gauze for 30–60 minutes; if bleeding persists, replace with fresh gauze or a damp black tea bag for another 30–60 minutes.',
+              'Swelling & Ice: Apply an ice pack to your cheek (20 minutes on, 20 minutes off) for the first 24 hours. Swelling commonly peaks on Days 3–5 and is normal up to 1 week. Swelling or pain that begins or worsens AFTER 1 week may indicate infection — call ASAP.',
+              'Pain Medications: Take any prescribed medications as directed. Unless otherwise advised by your doctor, a typical OTC regimen is 600 mg ibuprofen + 1,000 mg acetaminophen taken together every 6 hours for the first 24 hours, then alternating every 3 hours (ibuprofen, then acetaminophen 3 hours later) after Day 1.',
+              'Safety Note: Only follow this OTC regimen if it is safe for you. Always consult your doctor if you have medical conditions or take medications that may interact.'
+            ]
+          }
+        ],
+        rightSections: [
+          {
+            heading: 'ORAL HYGIENE & ALCOHOL-FREE RINSES',
+            bullets: [
+              'First 24 Hours: Do NOT rinse your mouth for the first 24 hours so the initial healing clot stabilizes.',
+              'Gentle Rinsing (Starting Day 2): Gently swish after meals — let liquid fall out of your mouth rather than spitting forcefully until Day 3.',
+              'Recommended Post-Op Rinses: Use warm salt water (½ tsp salt in 8 oz water) AND/OR an alcohol-free, non-irritating post-op rinse such as ClōSYS (Ultra Sensitive Unflavored or Sensitive Gentle Mint) or the StellaLife VEGA Recovery Kit. Alcohol-free rinses protect delicate healing gum tissue better than harsh alcohol rinses.',
+              'Brushing: Brush and floss all other teeth normally. Do NOT brush directly over the surgical site for 5–7 days, and avoid electric toothbrushes or water flossers near the implant or stitches until cleared.'
+            ]
+          },
+          {
+            heading: 'WHAT TO EXPECT & FOLLOW-UP',
+            bullets: [
+              'Normal Healing Signs: Mild discomfort, swelling (peaking Days 3–5), minor bruising, and pink-tinged saliva during the first day are common and should steadily improve.',
+              'Sutures & Bone Grafts: Resorbable stitches or collagen plugs dissolve in ~5–14 days. If bone grafting was performed, seeing a few tiny sand-like granules loosen is normal.',
+              'Post-Op Follow-Up: Expect a check-in call from our office and please keep your 2-week suture removal & healing check appointment (or 3–6 weeks if a non-resorbable membrane was placed).',
+              'Long-Term Integration: Complete bone healing typically takes 3–4+ months before final crown impressions and delivery.'
+            ]
+          }
+        ],
+        callUsHeading: 'WHEN TO CALL OUR OFFICE IMMEDIATELY',
+        callUsBullets: [
+          'Increasing pain, swelling, or bleeding after Day 5–7',
+          'Fever or chills',
+          'Pus, drainage, or a foul taste / odor',
+          'Loose healing cap, implant, membrane, or displaced graft'
+        ],
+        closing: 'Your comfort and healthy healing are our top priorities. Please don\'t hesitate to reach out with any questions.'
+      },
+
+      extraction_basic: {
+        filename: 'Post-Op-Tooth-Extraction.pdf',
+        title: 'Post-Operative Instructions',
+        subtitle: 'Tooth Extraction',
+        layout: 'single_col',
+        intro: 'Thank you for trusting us with your care. Today, you had one or more teeth extracted.',
+        sections: [
+          {
+            heading: 'IMPORTANT INSTRUCTIONS FOR CARE',
+            bullets: [
+              'Do NOT smoke, vape, or use tobacco for at least 3 days, as it delays healing and increases the risk of infection or dry socket.',
+              'Avoid using straws or vigorous spitting for 3 days.',
+              'Avoid rinsing for the first 24 hours, then gently rinse with warm salt water (½ tsp salt in 8 oz water) starting the next day, especially after meals. Do not spit out until day 3.',
+              'Stick to soft, cool foods for the first 48 hours (yogurt, applesauce, smoothies without straws, mashed potatoes, etc.).',
+              'Avoid hard, crunchy, or spicy foods that may disturb the surgical site.',
+              'Rest and limit physical activity for the remainder of the 24–48 hours.'
+            ]
+          },
+          {
+            heading: 'Bleeding and Swelling',
+            bullets: [
+              'Some minor bleeding or oozing is normal for the first 24 hours.',
+              'Bite on the gauze pad placed over the extraction site for 30–60 minutes with firm pressure.',
+              'If bleeding persists, replace with a new gauze pad or a damp black tea bag and bite firmly for another 30–60 minutes.',
+              'Swelling is a normal part of healing and may increase over the first 48–72 hours.',
+              'Apply an ice pack to the cheek near the extraction site for 20 minutes on, 20 minutes off, for the first 24 hours.'
+            ]
+          },
+          {
+            heading: 'Pain Management',
+            bullets: [
+              'Take any prescribed or over-the-counter pain medications as directed.',
+              '  • Unless otherwise advised by your doctor, a typical regimen is 600 mg of ibuprofen and 1,000 mg of acetaminophen taken together every 6 hours for the first 24 hours. After the first day, you may begin alternating the two medications every 3 hours (e.g., ibuprofen, then acetaminophen 3 hours later) to maintain consistent pain control.',
+              '  • Only follow this regimen if it is safe for you to take these medications. Always consult your doctor if you have any medical conditions or are taking other medications that may interact.'
+            ]
+          },
+          {
+            heading: 'Oral Hygiene & What to Expect',
+            bullets: [
+              'Do not brush the extraction site for the first 24–48 hours. Continue brushing and flossing your other teeth as usual, avoiding the surgical area.',
+              'Mild discomfort, swelling, and minor bruising are common and should gradually improve. A small amount of blood in your saliva is normal for the first day.'
+            ]
+          }
+        ],
+        callUsHeading: 'Call the Office If You Experience:',
+        callUsBullets: [
+          'Severe or increasing pain after 5 days',
+          'Excessive or prolonged bleeding',
+          'Fever or chills',
+          'A foul taste or odor from the extraction site'
+        ],
+        closing: 'If you have any concerns or questions, please don\'t hesitate to call us. Your comfort and healing are our top priorities.'
+      },
+
+      extraction_graft: {
+        filename: 'Post-Op-Extraction-Bone-Graft-Collagen-Plug.pdf',
+        title: 'Post-Operative Instructions',
+        subtitle: 'Tooth Extraction with Bone Graft and Collagen Plug',
+        layout: 'single_col',
+        intro: 'Today, you underwent a tooth extraction along with placement of a bone graft to preserve the socket and promote future healing.',
+        sections: [
+          {
+            heading: 'Important Instructions for Care',
+            bullets: [
+              'Avoid disturbing the surgical site: Do not touch, suck on, or chew near the area.',
+              'Do not pull your cheek or lip to look at the site — this can loosen the graft or sutures.',
+              'Avoid smoking or vaping for at least 5–7 days, as it significantly delays healing and increases the risk of graft failure.',
+              'Do not use a straw or spit forcefully for the first 3–5 days.',
+              'Avoid rinsing for the first 24 hours, then gently rinse with warm salt water (½ tsp salt in 8 oz water) starting the next day, especially after meals. Do not spit out until day 3.',
+              'Do not chew on the surgical side until your doctor advises it\'s safe.',
+              'Stick to soft, cool foods for the first 48 hours (yogurt, applesauce, smoothies without straws, mashed potatoes, etc.). Avoid hot, spicy, crunchy, or chewy foods that may disturb the site.'
+            ]
+          },
+          {
+            heading: 'Bleeding, Swelling, and Pain',
+            bullets: [
+              'Some bleeding or oozing is normal for the first 24 hours. Bite gently on the gauze provided for 30–60 minutes; if bleeding continues, replace the gauze and bite again.',
+              'Swelling is common and may peak between day 3–5. Apply an ice pack to your cheek (20 minutes on, 20 minutes off) for the first 24 hours.',
+              'Take any prescribed or over-the-counter pain medications as directed.',
+              '  • Unless otherwise advised by your doctor, a typical regimen is 600 mg of ibuprofen and 1,000 mg of acetaminophen taken together every 6 hours for the first 24 hours. After the first day, you may begin alternating the two medications every 3 hours (e.g., ibuprofen, then acetaminophen 3 hours later) to maintain consistent pain control.',
+              '  • Only follow this regimen if it is safe for you to take these medications. Always consult your doctor if you have any medical conditions or are taking other medications that may interact.'
+            ]
+          },
+          {
+            heading: 'Oral Hygiene, Sutures & Collagen Plug',
+            bullets: [
+              'Do not brush the surgical site for the first 5–7 days. Brush and floss other areas of your mouth as usual.',
+              'The collagen plug and resorbable sutures will dissolve on their own — this may take 5–10 days or longer depending on your healing. Small pieces may come loose on their own — this is normal.'
+            ]
+          }
+        ],
+        callUsHeading: 'When to Call Us — Contact our office immediately if you experience:',
+        callUsBullets: [
+          'Increasing pain, swelling, or bleeding after 5 days',
+          'Fever or chills',
+          'Pus or foul taste',
+          'A loose or displaced graft or plug'
+        ],
+        closing: 'We are here to help you heal comfortably and successfully. If you have any questions or concerns, do not hesitate to contact our office.'
+      },
+
+      extraction_membrane: {
+        filename: 'Post-Op-Extraction-Non-Resorbable-Membrane.pdf',
+        title: 'Post-Operative Instructions',
+        subtitle: 'Tooth Extraction with Non-Resorbable Membrane Placement',
+        layout: 'single_col',
+        intro: 'Thank you for trusting us with your care. Today, you had one or more teeth extracted, and a non-resorbable membrane was placed to help protect and support the healing of the underlying bone and tissue. This membrane does not dissolve on its own and must be removed at a follow-up appointment in 3 to 6 weeks. Please schedule your follow-up appointment before leaving or call the office within a few days to ensure proper timing.',
+        sections: [
+          {
+            heading: 'IMPORTANT INSTRUCTIONS FOR CARE',
+            bullets: [
+              'Do NOT disturb the membrane: Avoid touching the area with your fingers or tongue.',
+              'Do NOT pull or lift your lip or cheek to look at the surgical site, as this can damage the membrane or stitches.',
+              'Do NOT smoke, vape, or use tobacco for at least 3 days, as it delays healing and increases the risk of infection or membrane exposure.',
+              'Avoid using straws or vigorous spitting for 3 days.',
+              'Avoid rinsing for the first 24 hours, then gently rinse with warm salt water (½ tsp salt in 8 oz water) starting the next day, especially after meals. Do not spit out until day 3.',
+              'Do not chew on the surgical side until your doctor advises it\'s safe.',
+              'Stick to soft, cool foods for the first 48 hours (yogurt, applesauce, smoothies without straws, mashed potatoes, etc.). Avoid hard, crunchy, or spicy foods that may disturb the surgical site.'
+            ]
+          },
+          {
+            heading: 'Bleeding, Swelling, and Pain',
+            bullets: [
+              'Some bleeding or oozing is normal for the first 24 hours. Bite gently on the gauze provided for 30–60 minutes; if bleeding continues, replace the gauze and bite again.',
+              'Swelling is common and may peak between day 3–5. Apply an ice pack to your cheek (20 minutes on, 20 minutes off) for the first 24 hours.',
+              'Take any prescribed or over-the-counter pain medications as directed.',
+              '  • Unless otherwise advised by your doctor, a typical regimen is 600 mg of ibuprofen and 1,000 mg of acetaminophen taken together every 6 hours for the first 24 hours. After the first day, you may begin alternating the two medications every 3 hours (e.g., ibuprofen, then acetaminophen 3 hours later) to maintain consistent pain control.',
+              '  • Only follow this regimen if it is safe for you to take these medications. Always consult your doctor if you have any medical conditions or are taking other medications that may interact.'
+            ]
+          },
+          {
+            heading: 'Oral Hygiene',
+            bullets: [
+              'Brush and floss other areas of your mouth normally. Do NOT brush the surgical site until your doctor advises.',
+              'Avoid using electric toothbrushes or water flossers near the membrane.'
+            ]
+          }
+        ],
+        callUsHeading: 'When to Call Us — Contact our office immediately if you experience:',
+        callUsBullets: [
+          'Increasing pain, swelling, or bleeding after 5 days',
+          'Fever or chills',
+          'Pus or foul taste',
+          'If the membrane becomes loose, falls out, or you can see more of it than before'
+        ],
+        closing: 'Your comfort and healing are our priority. Please don\'t hesitate to reach out with issues.'
+      }
+    };
+
+    function exportHandoutPdf(key) {
+      const spec = PATIENT_HANDOUTS[key];
+      if (!spec) return;
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF engine loading — opening print preview instead');
+        previewHandoutHtml(key);
+        return;
+      }
+
+      const prefs = getOfficePrefs();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' });
+      const pageW = 612;
+      const marginX = 36;
+      const contentW = pageW - marginX * 2;
+
+      // Top Teal Banner
+      doc.setFillColor(15, 118, 110); // #0f766e
+      doc.rect(0, 0, pageW, 56, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text(pdfSafe(spec.title), marginX, 24);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(204, 251, 241);
+      doc.text(pdfSafe(spec.subtitle), marginX, 40);
+
+      // Right-aligned Doctor & Office Phone
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text(pdfSafe(prefs.doctorName), pageW - marginX, 25, { align: 'right' });
+      if (prefs.officePhone) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(204, 251, 241);
+        doc.text(pdfSafe('Office: ' + prefs.officePhone), pageW - marginX, 40, { align: 'right' });
+      }
+
+      let y = 72;
+
+      // Optional Custom Patient Note (on combined sheet)
+      if (key === 'implant_combined' && prefs.customNote) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        const noteLines = doc.splitTextToSize(pdfSafe('Personalized Note / Rx: ' + prefs.customNote), contentW - 18);
+        const boxH = noteLines.length * 10.5 + 10;
+        doc.setFillColor(255, 251, 235);
+        doc.setDrawColor(245, 158, 11);
+        doc.roundedRect(marginX, y - 10, contentW, boxH, 4, 4, 'FD');
+        doc.setTextColor(120, 53, 15);
+        doc.text(noteLines, marginX + 9, y + 1);
+        y += boxH + 4;
+      }
+
+      // Intro paragraph
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(spec.layout === 'combined_two_col' ? 8.3 : 9.2);
+      doc.setTextColor(30, 41, 59);
+      const introLines = doc.splitTextToSize(pdfSafe(spec.intro), contentW);
+      doc.text(introLines, marginX, y);
+      y += introLines.length * (spec.layout === 'combined_two_col' ? 10.2 : 12) + 6;
+
+      function drawSection(heading, bullets, x, startY, width, fontSize, lineH) {
+        let cy = startY;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(fontSize + 0.6);
+        doc.setTextColor(15, 118, 110);
+        doc.text(pdfSafe(heading), x, cy);
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.6);
+        doc.line(x, cy + 3, x + width, cy + 3);
+        cy += lineH + 2;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(fontSize);
+        doc.setTextColor(15, 23, 42);
+        bullets.forEach(raw => {
+          const isSub = raw.startsWith('  • ');
+          const clean = pdfSafe(isSub ? raw.slice(4) : raw);
+          const indent = isSub ? 14 : 6;
+          const wrapped = doc.splitTextToSize(clean, width - indent - 6);
+          if (isSub) {
+            doc.setFont('helvetica', 'bold');
+            doc.text('-', x + indent - 5, cy);
+            doc.setFont('helvetica', 'normal');
+          } else {
+            doc.setFillColor(15, 118, 110);
+            doc.circle(x + indent - 3, cy - 2.6, 1.45, 'F');
+          }
+          doc.text(wrapped, x + indent + 2, cy);
+          cy += wrapped.length * lineH + 2.2;
+        });
+        return cy + 4;
+      }
+
+      if (spec.layout === 'combined_two_col') {
+        // Pre-Op Box (full width, soft teal tint)
+        const preFont = 8.1;
+        const preLineH = 10.2;
+        let preCalcH = 18;
+        const preWrapped = spec.preopBullets.map(b => {
+          const lines = doc.splitTextToSize(pdfSafe(b), contentW - 26);
+          preCalcH += lines.length * preLineH + 2;
+          return lines;
+        });
+        doc.setFillColor(240, 253, 250);
+        doc.setDrawColor(153, 246, 228);
+        doc.setLineWidth(0.8);
+        doc.roundedRect(marginX, y - 4, contentW, preCalcH + 4, 5, 5, 'FD');
+
+        let py = y + 9;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.8);
+        doc.setTextColor(15, 118, 110);
+        doc.text(pdfSafe(spec.preopTitle), marginX + 10, py);
+        py += 12;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(preFont);
+        doc.setTextColor(15, 23, 42);
+        preWrapped.forEach(lines => {
+          doc.setFillColor(15, 118, 110);
+          doc.circle(marginX + 12, py - 2.6, 1.45, 'F');
+          doc.text(lines, marginX + 18, py);
+          py += lines.length * preLineH + 2;
+        });
+        y += preCalcH + 14;
+
+        // 2-Column Post-Op Body
+        const colGap = 18;
+        const colW = (contentW - colGap) / 2;
+        let leftY = y;
+        let rightY = y;
+        spec.leftSections.forEach(sec => {
+          leftY = drawSection(sec.heading, sec.bullets, marginX, leftY, colW, 8.0, 10.1);
+        });
+        spec.rightSections.forEach(sec => {
+          rightY = drawSection(sec.heading, sec.bullets, marginX + colW + colGap, rightY, colW, 8.0, 10.1);
+        });
+        y = Math.max(leftY, rightY) + 2;
+      } else {
+        spec.sections.forEach(sec => {
+          y = drawSection(sec.heading, sec.bullets, marginX, y, contentW, 8.9, 11.4);
+        });
+        y += 2;
+      }
+
+      // Rose "When to Call Us" Callout Box
+      const callCols = spec.layout === 'combined_two_col';
+      const callBoxH = callCols ? 50 : (spec.callUsBullets.length * 12 + 28);
+      if (y + callBoxH > 742) y = 742 - callBoxH;
+      doc.setFillColor(255, 241, 242);
+      doc.setDrawColor(253, 164, 175);
+      doc.setLineWidth(0.8);
+      doc.roundedRect(marginX, y, contentW, callBoxH, 5, 5, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.8);
+      doc.setTextColor(159, 18, 57);
+      const callHeaderText = prefs.officePhone
+        ? `${spec.callUsHeading}  |  Call ${prefs.officePhone}`
+        : spec.callUsHeading;
+      doc.text(pdfSafe(callHeaderText), marginX + 10, y + 14);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(callCols ? 8.1 : 8.8);
+      doc.setTextColor(136, 19, 55);
+      if (callCols) {
+        const halfW = (contentW - 24) / 2;
+        spec.callUsBullets.forEach((b, idx) => {
+          const cx = marginX + 10 + (idx % 2) * halfW;
+          const cy = y + 28 + Math.floor(idx / 2) * 13;
+          doc.setFillColor(159, 18, 57);
+          doc.circle(cx + 2, cy - 2.6, 1.45, 'F');
+          doc.text(pdfSafe(b), cx + 8, cy);
+        });
+      } else {
+        let cy = y + 28;
+        spec.callUsBullets.forEach(b => {
+          doc.setFillColor(159, 18, 57);
+          doc.circle(marginX + 12, cy - 2.6, 1.45, 'F');
+          doc.text(pdfSafe(b), marginX + 18, cy);
+          cy += 12;
+        });
+      }
+
+      // Closing & Signature
+      const footY = Math.min(762, y + callBoxH + 16);
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(pdfSafe(spec.closing), marginX, footY);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(15, 23, 42);
+      doc.text(pdfSafe('Thank you, ' + prefs.doctorName), marginX, footY + 13);
+
+      doc.save(spec.filename);
+      showToast(`Downloaded ${spec.filename} (${doc.getNumberOfPages()} page)`);
+    }
+
+    function previewHandoutHtml(key) {
+      const spec = PATIENT_HANDOUTS[key];
+      if (!spec) return;
+      const prefs = getOfficePrefs();
+      const renderSectionHtml = s => `
+        <div class="sec">
+          <h3>${escapeHtml(s.heading)}</h3>
+          <ul>${s.bullets.map(b => {
+            const isSub = b.startsWith('  • ');
+            return `<li class="${isSub ? 'sub' : ''}">${escapeHtml(isSub ? b.slice(4) : b)}</li>`;
+          }).join('')}</ul>
+        </div>`;
+
+      const bodyHtml = spec.layout === 'combined_two_col'
+        ? `
+          ${prefs.customNote ? `<div class="note-box"><strong>Personalized Note / Rx:</strong> ${escapeHtml(prefs.customNote)}</div>` : ''}
+          <p class="intro">${escapeHtml(spec.intro)}</p>
+          <div class="preop-box">
+            <h3>${escapeHtml(spec.preopTitle)}</h3>
+            <ul>${spec.preopBullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+          </div>
+          <div class="two-col">
+            <div>${spec.leftSections.map(renderSectionHtml).join('')}</div>
+            <div>${spec.rightSections.map(renderSectionHtml).join('')}</div>
+          </div>`
+        : `
+          <p class="intro">${escapeHtml(spec.intro)}</p>
+          ${spec.sections.map(renderSectionHtml).join('')}`;
+
+      const win = window.open('', '_blank');
+      if (!win) {
+        showToast('Popup blocked — use Download PDF instead');
+        return;
+      }
+      win.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>${escapeHtml(spec.title)} — ${escapeHtml(spec.subtitle)}</title>
+        <style>
+          @page { size: letter; margin: 0.42in; }
+          * { box-sizing: border-box; }
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; margin: 0; padding: 20px; background: #f1f5f9; }
+          .sheet { max-width: 8.5in; margin: 0 auto; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 20px rgba(15,23,42,.08); }
+          .hdr { background: #0f766e; color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+          .hdr h1 { margin: 0; font-size: 18px; }
+          .hdr p { margin: 2px 0 0; font-size: 12px; color: #ccfbf1; }
+          .hdr-right { text-align: right; font-size: 12px; }
+          .hdr-right strong { display: block; font-size: 13px; }
+          .content { padding: 16px 24px 18px; font-size: ${spec.layout === 'combined_two_col' ? '11px' : '12px'}; line-height: 1.4; }
+          .intro { margin: 0 0 10px; color: #334155; }
+          .note-box { background: #fffbeb; border: 1px solid #f59e0b; color: #78350f; border-radius: 6px; padding: 7px 10px; margin-bottom: 10px; font-size: 11px; }
+          .preop-box { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+          .preop-box h3 { margin: 0 0 5px; font-size: 11.5px; color: #0f766e; letter-spacing: .03em; }
+          .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+          .sec { margin-bottom: 10px; }
+          .sec h3 { margin: 0 0 5px; font-size: 11.5px; color: #0f766e; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; }
+          ul { margin: 0; padding-left: 16px; }
+          li { margin-bottom: 3.5px; }
+          li.sub { margin-left: 14px; list-style-type: circle; }
+          .call-box { background: #fff1f2; border: 1px solid #fda4af; border-radius: 8px; padding: 9px 14px; margin-top: 8px; color: #881337; }
+          .call-box h3 { margin: 0 0 4px; font-size: 11.5px; color: #9f1239; }
+          .call-grid { display: grid; grid-template-columns: ${spec.layout === 'combined_two_col' ? '1fr 1fr' : '1fr'}; gap: 2px 16px; }
+          .footer { margin-top: 10px; font-size: 11.5px; color: #475569; }
+          .footer strong { display: block; margin-top: 4px; color: #0f172a; }
+          .print-bar { max-width: 8.5in; margin: 0 auto 12px; display: flex; justify-content: flex-end; gap: 8px; }
+          .print-bar button { padding: 8px 14px; border-radius: 8px; border: 0; background: #0f766e; color: #fff; font-weight: 600; cursor: pointer; font-size: 12px; }
+          @media print { body { background: #fff; padding: 0; } .sheet { box-shadow: none; border-radius: 0; } .print-bar { display: none; } }
+        </style></head><body>
+        <div class="print-bar"><button onclick="window.print()">Print / Save as PDF</button></div>
+        <div class="sheet">
+          <div class="hdr">
+            <div><h1>${escapeHtml(spec.title)}</h1><p>${escapeHtml(spec.subtitle)}</p></div>
+            <div class="hdr-right"><strong>${escapeHtml(prefs.doctorName)}</strong>${prefs.officePhone ? `<span>${escapeHtml(prefs.officePhone)}</span>` : ''}</div>
+          </div>
+          <div class="content">
+            ${bodyHtml}
+            <div class="call-box">
+              <h3>${escapeHtml(spec.callUsHeading)}${prefs.officePhone ? ` — ${escapeHtml(prefs.officePhone)}` : ''}</h3>
+              <ul class="call-grid">${spec.callUsBullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+            </div>
+            <div class="footer"><em>${escapeHtml(spec.closing)}</em><strong>Thank you, ${escapeHtml(prefs.doctorName)}</strong></div>
+          </div>
+        </div></body></html>`);
+      win.document.close();
+    }
+
+    document.getElementById('btn-patient-pdfs').addEventListener('click', openHandoutsModal);
+    document.getElementById('modal-handouts').addEventListener('click', e => {
+      if (e.target.id === 'modal-handouts') {
+        document.getElementById('modal-handouts').classList.add('hidden');
+        return;
+      }
+      const expBtn = e.target.closest('[data-pdf-export]');
+      if (expBtn) {
+        exportHandoutPdf(expBtn.dataset.pdfExport);
+        return;
+      }
+      const prevBtn = e.target.closest('[data-pdf-preview]');
+      if (prevBtn) {
+        previewHandoutHtml(prevBtn.dataset.pdfPreview);
+      }
+    });
+    ['pdf-doctor-name', 'pdf-office-phone', 'pdf-custom-note'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', getOfficePrefs);
     });
 
     initFirebase();
