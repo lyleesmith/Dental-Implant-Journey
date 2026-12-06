@@ -154,6 +154,10 @@
             class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
             Misch Antibiotics
           </button>
+          <button type="button" data-prompt="Show Cochrane 2026 CD004152.pub5 meta-analysis on antibiotic prophylaxis (NNT 19)"
+            class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
+            Cochrane 2026 (NNT 19)
+          </button>
           <button type="button" data-prompt="Explain peri-implantitis treatment with local vs systemic antibiotics"
             class="quick-chip px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-slate-700 transition">
             Peri-Implantitis
@@ -1107,6 +1111,20 @@
         ]
       },
       {
+        id: 'p_cochrane_antibiotics_2026',
+        title: 'Cochrane 2026: Antibiotic Prophylaxis Without Bone Augmentation (Esposito et al.)',
+        category: 'Pre-Op & Risk',
+        lines: [
+          'Scope (Sept 2026, CD004152.pub5, PMID 42677885): 15 RCTs (2,874 participants; follow-up 3–12 mo; searched through Nov 2025) evaluating systemic prophylactic antibiotics for implant placement WITHOUT concomitant bone augmentation (mostly single pre-op 2 g oral Amoxicillin 1 hr before surgery).',
+          'Antibiotics vs Placebo/None — Implant Failures: RR 0.34 (95% CI 0.22–0.53; I²=0%; 10 RCTs, 1,919 participants; moderate certainty) — reduces failure from 80 to 27 per 1,000 participants (NNT = 19).',
+          'Antibiotics vs Placebo/None — Prosthesis Failures & Infections: Reduces prosthesis failures (RR 0.38, 95% CI 0.23–0.60; 9 RCTs, 1,864 participants; moderate certainty) and post-op infections (RR 0.55, 95% CI 0.33–0.93; 10 RCTs, 1,919 participants; moderate certainty). Adverse events very uncertain (RR 0.63, 95% CI 0.08–5.09; 9 RCTs).',
+          'Single vs Multiple Doses (5 RCTs, 760 participants): Little to no difference in implant failures (RR 0.55, 95% CI 0.20–1.55; low certainty) or post-op infections (RR 0.57, 95% CI 0.21–1.50; low certainty). One major allergic reaction requiring hospitalisation occurred in the multiple-dose arm.',
+          'Pre-Op vs Post-Op Only (2 RCTs, 293 participants): Very low-certainty evidence across implant/prosthesis failure (RR 2.12) and infections (RR 0.79) — insufficient to favor post-op alone.',
+          'Amoxicillin 2 g vs Clindamycin 600 mg (1 RCT, 81 participants): Low-certainty evidence with no clear difference in failure/infection, but adverse events occurred ONLY in the Clindamycin arm (RR 0.33, 95% CI 0.01–7.76).',
+          'Clinical Takeaway: A single pre-op 2 g oral Amoxicillin dose 1 hr prior is the best-supported prophylaxis for implants without bone augmentation (NNT ≈ 19); prolonged multi-dose regimens lack proven added benefit and carry added allergic/resistance risk.'
+        ]
+      },
+      {
         id: 'p_peri_implantitis_2023',
         title: 'Peri-Implantitis Management & Local vs Systemic Antibiotics (2023 Review)',
         category: 'Post-Op',
@@ -1508,7 +1526,8 @@
     }
 
     const SOURCE_INDEX = [
-      { topic: 'preop_meds', keywords: ['antibiotic', 'amoxicillin', 'augmentin', 'azithromycin', 'cipro', 'clindamycin', 'clarithromycin', 'metronidazole', 'pre-op med', 'preop med', 'blood thinner', 'doac', 'anticoagulant', 'steroid', 'peridex', 'misch', 'resnik', 'karameh', 'abu-ta', 'prophylaxis', 'resistance'], citation: '2 Day Cadaver Course PDF.pdf — pp. 102–104 (Spanish Consensus 2022 Preventive Antibiotics), pp. 30–31 (Blood Thinners Table), pp. 57 & 60 (Steroids); Karameh R & Abu-Ta\'a M (2023), "A Systematic Review of Antibiotic Use in Dental Implant Therapy: Efficacy, Guidelines, and Recommendations", The Open Dentistry Journal, Vol. 17, e18742106266572 (pp. 1–7, Tables 1–2)' },
+      { topic: 'preop_meds', keywords: ['antibiotic', 'amoxicillin', 'augmentin', 'azithromycin', 'cipro', 'clindamycin', 'clarithromycin', 'metronidazole', 'pre-op med', 'preop med', 'blood thinner', 'doac', 'anticoagulant', 'steroid', 'peridex', 'misch', 'resnik', 'karameh', 'abu-ta', 'prophylaxis', 'resistance'], citation: '2 Day Cadaver Course PDF.pdf — pp. 102–104 (Spanish Consensus 2022 Preventive Antibiotics), pp. 30–31 (Blood Thinners Table), pp. 57 & 60 (Steroids); Karameh R & Abu-Ta\'a M (2023), The Open Dentistry Journal, Vol. 17, e18742106266572 (pp. 1–7, Tables 1–2); Esposito MAB et al. (2026), Cochrane Database Syst Rev, Issue 9, CD004152.pub5 (PMID 42677885)' },
+      { topic: 'cochrane_2026', keywords: ['cochrane', 'esposito', 'visconti', 'grusovin', 'greco', 'cd004152', 'nnt', 'risk ratio', 'prosthesis failure', 'single vs multiple', 'without bone augmentation', 'meta-analysis', 'hospitalisation', 'allergic reaction'], citation: 'Esposito MAB, Visconti RF, Grusovin MG, Greco K (Sept 2026), "Interventions for replacing missing teeth: antibiotic prophylaxis for dental implant placement without bone augmentation procedures", Cochrane Database of Systematic Reviews, Issue 9, Art. No. CD004152.pub5 (DOI: 10.1002/14651858.CD004152.pub5; PMID: 42677885; 15 RCTs, 2,874 participants)' },
       { topic: 'peri_implantitis', keywords: ['peri-implantitis', 'periimplantitis', 'peri-implant', 'mucositis', 'local antibiotic', 'arestin', 'atridox', 'ligosan', 'elyzol', 'minocycline', 'doxycycline', 'tetracycline', 'biofilm', 'bop', 'ppd', 'micromovement'], citation: 'Karameh R & Abu-Ta\'a M (2023), "A Systematic Review of Antibiotic Use in Dental Implant Therapy: Efficacy, Guidelines, and Recommendations", The Open Dentistry Journal, Vol. 17, e18742106266572 (pp. 3–6, Sections 4.2, 4.4, 4.4.1 & 4.4.2 — Early Failure, Local & Systemic Antibiotics for Peri-Implantitis)' },
       { topic: 'postop', keywords: ['post-op', 'postop', 'stellalife', 'closys', 'swelling', 'suture removal', 'monoject', 'patient instruction'], citation: '2 Day Cadaver Course PDF.pdf — p. 45 (1-Week Swelling vs Infection Rule), pp. 98–100 (2-Week Follow-up, Monoject/Peridex, StellaLife/ClōSYS), p. 127 (Post-Op Care)' },
       { topic: 'flap_suture', keywords: ['flap', 'sutur', 'rule of 3', 'glycolon', 'vicryl', 'socket', 'ice cone', 'type 1', 'type 2', 'type 3', 'graft'], citation: '2 Day Cadaver Course PDF.pdf — pp. 47–68 (Flap Designs), pp. 78–99 (Extraction Sockets & Bone Grafting), pp. 147–155 (Suturing & Rule of 3\'s); Implant Education Lecture Summary.pdf — pp. 1–2' },
@@ -1645,6 +1664,24 @@
         return computeCaseCalculation(state.caseParams);
       }
 
+      if (q.includes('cochrane') || q.includes('esposito') || q.includes('cd004152') || q.includes('nnt') || q.includes('risk ratio') || q.includes('prosthesis failure') || q.includes('single vs multiple') || q.includes('single-dose') || q.includes('without bone augmentation')) {
+        return {
+          title: 'Cochrane Review (Sept 2026): Antibiotic Prophylaxis Without Bone Augmentation',
+          text: 'Meta-analysis of 15 RCTs (2,874 participants; follow-up 3–12 months) from Esposito et al., Cochrane Database Syst Rev 2026, CD004152.pub5:',
+          steps: [
+            'Implant Failures (Antibiotics vs Placebo/None): RR 0.34 (95% CI 0.22–0.53; I²=0%; 10 RCTs, 1,919 participants; moderate-certainty evidence) — absolute failure drops from 80 to 27 per 1,000 participants (NNT = 19).',
+            'Prosthesis Failures (Antibiotics vs Placebo/None): RR 0.38 (95% CI 0.23–0.60; I²=0%; 9 RCTs, 1,864 participants; moderate-certainty evidence).',
+            'Postoperative Infections (Antibiotics vs Placebo/None): RR 0.55 (95% CI 0.33–0.93; I²=0%; 10 RCTs, 1,919 participants; moderate-certainty evidence).',
+            'Single vs Multiple Doses (5 RCTs, 760 participants): Little to no difference in implant failures (RR 0.55, 95% CI 0.20–1.55; low certainty) or post-op infections (RR 0.57, 95% CI 0.21–1.50; low certainty). Notably, 1 major allergic reaction requiring hospitalisation occurred in a multiple-dose group.',
+            'Pre-Op vs Post-Op Only (2 RCTs, 293 participants): Very low-certainty evidence across implant/prosthesis failure (RR 2.12) and infections (RR 0.79) — insufficient to support post-op only.',
+            'Amoxicillin 2 g vs Clindamycin 600 mg (1 RCT, 81 participants): Low-certainty evidence with no clear difference in failure/infection, but adverse events were reported ONLY in the Clindamycin arm (RR 0.33, 95% CI 0.01–7.76).',
+            'Bottom Line: A single preoperative oral dose of Amoxicillin 2 g taken 1 hr before surgery is the best-supported regimen for implant placement without bone augmentation (NNT ≈ 19); reserve extended multi-dose regimens only for clinically justified higher-risk cases.'
+          ],
+          sources: ['Esposito MAB et al. (Sept 2026), Cochrane Database Syst Rev, Issue 9, CD004152.pub5 (DOI: 10.1002/14651858.CD004152.pub5; PMID: 42677885)'],
+          protocolSuggestion: { title: 'Cochrane 2026 Antibiotic Prophylaxis (NNT 19)', category: 'Pre-Op & Risk' }
+        };
+      }
+
       if (q.includes('peri-implant') || q.includes('periimplant') || q.includes('mucositis') || q.includes('local antibiotic') || q.includes('locally delivered') || q.includes('arestin') || q.includes('atridox') || q.includes('minocycline') || q.includes('doxycycline') || q.includes('elyzol') || q.includes('biofilm')) {
         return {
           title: 'Peri-Implantitis Treatment: Local vs. Systemic Antibiotics',
@@ -1683,10 +1720,11 @@
 
       if (q.includes('pre-op med') || q.includes('preop med') || q.includes('antibiotic') || q.includes('prescribe') || q.includes('amoxicillin') || q.includes('augmentin') || q.includes('azithromycin') || q.includes('cipro') || q.includes('steroid') || q.includes('drug holiday')) {
         return {
-          title: 'Pre-Op Medications & Preventive Antibiotics (Spanish Consensus 2022 + 2023 Review)',
-          text: 'Combined pre-operative prescribing protocol from your 2-Day Cadaver Course and Karameh & Abu-Ta\'a (2023) systematic review (avoid Clindamycin in general):',
+          title: 'Pre-Op Medications & Preventive Antibiotics (Spanish Consensus 2022 + 2023 & Cochrane 2026)',
+          text: 'Combined pre-operative prescribing protocol from your 2-Day Cadaver Course, Karameh & Abu-Ta\'a (2023), and Cochrane 2026 CD004152.pub5 (avoid Clindamycin in general):',
           steps: [
-            'Evidence & Stewardship (2023 Review): Avoid routine prolonged post-op antibiotics in healthy simple cases (96% success with single pre-op dose = 96% with pre + post-op across 11,406 implants; Misch Cat 1 low-risk healthy cases need 0.12% CHX only).',
+            'Cochrane 2026 Evidence (15 RCTs, 2,874 pts — Implants Without Bone Augmentation): Single pre-op Amoxicillin 2 g (1 hr prior) reduces implant failures (RR 0.34, NNT = 19; 80→27 per 1,000), prosthesis failures (RR 0.38), and post-op infections (RR 0.55). Multi-dose regimens showed no added benefit over single dose and included 1 hospitalised allergic reaction.',
+            'Stewardship (2023 Review): Avoid routine prolonged post-op antibiotics in healthy simple cases (96% success with single pre-op dose = 96% with pre + post-op across 11,406 implants; Misch Cat 1 healthy cases use 0.12% CHX).',
             'Simple Implant (Healthy) OR Bone Regeneration: No PCN Allergy → Amoxicillin 2–3 g 1 hr prior | PCN Allergy → Azithromycin 500 mg 1 hr prior',
             'Immediate Implant (± Chronic Infection — 3× failure risk w/ apical pathology): No PCN Allergy → Amoxicillin 2–3 g 1 hr prior + Amoxicillin 875 mg BID (or 500 mg q8h) × 5–7 days | PCN Allergy → Azithromycin 500 mg 1 hr prior + 250 mg QD × 5–7 days (alternatives in 2023 review: Clarithromycin 500 mg / 250 mg q12h or Metronidazole 1 g / 500 mg q6h)',
             'Sinus Lift (Transcrestal or Lateral — Misch Very High Risk): No PCN Allergy → Augmentin 875 mg BID starting 1 day prior + 5–7 days post-op | PCN Allergy → Ciprofloxacin 500 mg BID 1 day prior + 7 days post-op',
@@ -1694,7 +1732,7 @@
             'Pre-Op Prep & Steroids: 0.12% Peridex/CHX rinse pre-op + vitals; consider post-surgical steroid for Triangular or Trapezoidal flaps',
             'Anticoagulants: Aspirin/Plavix usually continued; Warfarin INR < 2.5–3.0; DOACs (Eliquis/Xarelto/Pradaxa) 12–24 hr holiday (24–36 hr for severe grafting)'
           ],
-          sources: ['2 Day Cadaver Course PDF.pdf (pp. 30–31, 57, 60, 102–104)', 'Karameh R & Abu-Ta\'a M (2023), Open Dent J, Vol. 17, e18742106266572 (pp. 3–5, Tables 1–2)'], protocolSuggestion: { title: 'Pre-Op Medications & Antibiotics', category: 'Pre-Op & Risk' }
+          sources: ['2 Day Cadaver Course PDF.pdf (pp. 30–31, 57, 60, 102–104)', 'Karameh R & Abu-Ta\'a M (2023), Open Dent J, Vol. 17, e18742106266572', 'Esposito MAB et al. (Sept 2026), Cochrane Database Syst Rev, CD004152.pub5 (PMID 42677885)'], protocolSuggestion: { title: 'Pre-Op Medications & Antibiotics', category: 'Pre-Op & Risk' }
         };
       }
 
