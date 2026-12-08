@@ -653,14 +653,14 @@
           <!-- 2. Implant, Rescue Implant & Bone -->
           <div class="space-y-2.5 pt-2 border-t border-slate-100">
             <span class="block text-[11px] font-bold uppercase tracking-wider text-teal-700">2. Implant, Rescue Implant &amp; Bone Density</span>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Primary Implant Ø</label>
                 <select id="case-diameter" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
-                  <option value="3.75">NP Ø 3.75 mm (NobelParallel)</option>
-                  <option value="4.3" selected>RP Ø 4.3 mm (NobelParallel)</option>
-                  <option value="5.0">RP Ø 5.0 mm (NobelParallel)</option>
-                  <option value="5.5">WP Ø 5.5 mm (NobelParallel)</option>
+                  <option value="3.75">NP Ø 3.75 mm</option>
+                  <option value="4.3" selected>RP Ø 4.3 mm</option>
+                  <option value="5.0">RP Ø 5.0 mm</option>
+                  <option value="5.5">WP Ø 5.5 mm</option>
                 </select>
               </div>
               <div>
@@ -675,11 +675,29 @@
                   <option value="18.0">18.0 mm</option>
                 </select>
               </div>
-              <div class="col-span-2 sm:col-span-1">
-                <label class="block text-xs font-medium text-slate-700 mb-1">Rescue Implant (On Hand)</label>
-                <input id="case-rescue" type="text" placeholder="Auto-suggested (e.g. RP Ø 5.0 × 10 mm)"
-                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-amber-50/40" />
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Rescue Implant Ø</label>
+                <select id="case-rescue-diameter" class="w-full rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-amber-50/40">
+                  <option value="3.75">NP Ø 3.75 mm</option>
+                  <option value="4.3">RP Ø 4.3 mm</option>
+                  <option value="5.0" selected>RP Ø 5.0 mm</option>
+                  <option value="5.5">WP Ø 5.5 mm</option>
+                </select>
               </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Rescue Length</label>
+                <select id="case-rescue-length" class="w-full rounded-lg border border-amber-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-amber-50/40">
+                  <option value="7.0">7.0 mm</option>
+                  <option value="8.5">8.5 mm</option>
+                  <option value="10.0" selected>10.0 mm</option>
+                  <option value="11.5">11.5 mm</option>
+                  <option value="13.0">13.0 mm</option>
+                  <option value="15.0">15.0 mm</option>
+                  <option value="18.0">18.0 mm</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Bone Density</label>
                 <select id="case-density" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
@@ -702,6 +720,8 @@
                 <label class="block text-xs font-medium text-slate-700 mb-1">Planned Flap</label>
                 <select id="case-flap" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
                   <option value="envelope">Envelope Flap</option>
+                  <option value="h_flap">Regular H Flap</option>
+                  <option value="modified_h_flap">Modified H Flap</option>
                   <option value="triangular">Triangular (3-Cornered)</option>
                   <option value="trapezoidal">Trapezoidal (4-Cornered)</option>
                   <option value="flapless">Flapless (Guided, ≥2 mm KT)</option>
@@ -2975,12 +2995,18 @@
       } catch (e) {}
     }
 
-    function suggestRescueImplant(diameter, length) {
+    function suggestRescueSpec(diameter, length) {
       const d = String(diameter || '4.3');
       const l = String(length || '10.0');
-      const nextWidth = { '3.75': 'RP Ø 4.3', '4.3': 'RP Ø 5.0', '5.0': 'WP Ø 5.5', '5.5': 'WP Ø 5.5 (1 step shorter)' }[d] || 'Next width up';
+      const nextDiameter = { '3.75': '4.3', '4.3': '5.0', '5.0': '5.5', '5.5': '5.5' }[d] || '5.0';
       const shorterLen = { '18.0': '15.0', '15.0': '13.0', '13.0': '11.5', '11.5': '10.0', '10.0': '8.5', '8.5': '7.0', '7.0': '7.0' }[l] || l;
-      return d === '5.5' ? `WP Ø 5.5 × ${shorterLen} mm` : `${nextWidth} × ${l} mm (or Ø ${d} × ${shorterLen} mm)`;
+      return { diameter: nextDiameter, length: d === '5.5' ? shorterLen : l };
+    }
+
+    function formatRescueLabel(diameter, length) {
+      const dNum = parseFloat(diameter) || 5.0;
+      const plat = dNum <= 3.75 ? 'NP' : (dNum >= 5.5 ? 'WP' : 'RP');
+      return `${plat} Ø ${diameter} × ${length} mm`;
     }
 
     function buildCaseProfilePlan(p) {
@@ -3009,7 +3035,7 @@
       // Labels
       const graftLabels = { none: 'No Bone Graft', socket_plug: 'Socket Preservation + Collagen Plug', gbr_resorb: 'GBR + Resorbable Membrane', gbr_nonresorb: 'GBR + Non-Resorbable Membrane (d-PTFE)', block_graft: 'Autogenous Block Graft' };
       const sinusLabels = { none: 'No Sinus Lift', transcrestal: 'Transcrestal (Internal) Sinus Lift', lateral: 'Lateral Wall Sinus Window' };
-      const flapLabels = { envelope: 'Envelope Flap', triangular: 'Triangular (3-Cornered) Flap', trapezoidal: 'Trapezoidal (4-Cornered) Flap', flapless: 'Flapless (Guided, ≥2 mm KT)' };
+      const flapLabels = { envelope: 'Envelope Flap', h_flap: 'Regular H Flap', modified_h_flap: 'Modified H Flap', triangular: 'Triangular (3-Cornered) Flap', trapezoidal: 'Trapezoidal (4-Cornered) Flap', flapless: 'Flapless (Guided, ≥2 mm KT)' };
       const regionLabels = { post_mand: 'Posterior Mandible', ant_mand: 'Anterior Mandible', post_max: 'Posterior Maxilla', ant_max: 'Anterior Maxilla' };
 
       // Medical risk alerts
@@ -3711,9 +3737,11 @@
         document.getElementById('case-date').value = (logEntry && logEntry.date) || new Date().toISOString().slice(0, 10);
         document.getElementById('case-site').value = prof.site || '';
         document.getElementById('case-region').value = prof.region || 'post_mand';
+        const rec = suggestRescueSpec(prof.diameter, prof.length);
         document.getElementById('case-diameter').value = prof.diameter || '4.3';
         document.getElementById('case-length').value = prof.length || '10.0';
-        document.getElementById('case-rescue').value = prof.rescue || suggestRescueImplant(prof.diameter, prof.length);
+        document.getElementById('case-rescue-diameter').value = prof.rescueDiameter || rec.diameter;
+        document.getElementById('case-rescue-length').value = prof.rescueLength || rec.length;
         document.getElementById('case-density').value = prof.density || 'D2';
         document.getElementById('case-restoration').value = prof.restoration || 'screw';
         document.getElementById('case-flap').value = prof.flap || 'envelope';
@@ -3736,9 +3764,11 @@
         document.getElementById('case-date').value = new Date().toISOString().slice(0, 10);
         const baseD = (state.caseParams && state.caseParams.diameter) || '4.3';
         const baseL = (state.caseParams && state.caseParams.length) || '10.0';
+        const rec = suggestRescueSpec(baseD, baseL);
         document.getElementById('case-diameter').value = baseD;
         document.getElementById('case-length').value = baseL;
-        document.getElementById('case-rescue').value = suggestRescueImplant(baseD, baseL);
+        document.getElementById('case-rescue-diameter').value = rec.diameter;
+        document.getElementById('case-rescue-length').value = rec.length;
         if (state.caseParams) {
           document.getElementById('case-region').value = state.caseParams.region || 'post_mand';
           document.getElementById('case-density').value = state.caseParams.density || 'D2';
@@ -3754,7 +3784,9 @@
       document.getElementById(id).addEventListener('change', () => {
         const d = document.getElementById('case-diameter').value;
         const l = document.getElementById('case-length').value;
-        document.getElementById('case-rescue').value = suggestRescueImplant(d, l);
+        const rec = suggestRescueSpec(d, l);
+        document.getElementById('case-rescue-diameter').value = rec.diameter;
+        document.getElementById('case-rescue-length').value = rec.length;
       });
     });
 
@@ -3772,7 +3804,9 @@
       const siteDisplay = patientLabel ? `${rawSite} (${patientLabel})`.slice(0, 95) : rawSite.slice(0, 95);
       const diameter = document.getElementById('case-diameter').value;
       const length = document.getElementById('case-length').value;
-      const rescue = document.getElementById('case-rescue').value.trim() || suggestRescueImplant(diameter, length);
+      const rescueDiameter = document.getElementById('case-rescue-diameter').value;
+      const rescueLength = document.getElementById('case-rescue-length').value;
+      const rescue = formatRescueLabel(rescueDiameter, rescueLength);
 
       const profile = {
         patientLabel,
@@ -3780,6 +3814,8 @@
         region: document.getElementById('case-region').value,
         diameter,
         length,
+        rescueDiameter,
+        rescueLength,
         rescue,
         density: document.getElementById('case-density').value,
         restoration: document.getElementById('case-restoration').value,
