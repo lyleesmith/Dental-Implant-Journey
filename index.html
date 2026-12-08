@@ -83,10 +83,10 @@
         <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i>
         <span class="hidden sm:inline">ASA Calculator</span>
       </button>
-      <button id="btn-case-setup" type="button"
+      <button id="btn-case-setup" type="button" title="Create a patient case profile with custom surgical checklist & med regimens"
         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-        <span class="hidden sm:inline">Case Setup</span>
+        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Case Profile</span>
       </button>
       <button id="btn-export-md" type="button"
         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
@@ -242,7 +242,7 @@
           <button id="ws-tab-caselog" type="button"
             class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
             <i data-lucide="clipboard-pen" class="w-3.5 h-3.5 text-slate-500"></i>
-            Case Log
+            Cases &amp; Log
             <span id="badge-caselog-count" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-700">0</span>
           </button>
         </div>
@@ -266,7 +266,7 @@
           <button id="btn-new-caselog" type="button"
             class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white transition">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Log Case</span>
+            <span>New Case Profile</span>
           </button>
         </div>
       </div>
@@ -587,8 +587,9 @@
             </div>
             <select id="caselog-filter" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 outline-none focus:border-teal-500">
               <option value="all">All Cases</option>
+              <option value="planned">Planned (Pre-Op)</option>
               <option value="variance">Variances / Lessons Only</option>
-              <option value="matched">Matched Expected</option>
+              <option value="matched">Completed — Matched</option>
             </select>
           </div>
         </div>
@@ -599,82 +600,224 @@
     </section>
   </main>
 
-  <!-- MODAL: Case Setup Calculator -->
+  <!-- MODAL: Unified Patient Case Profile & Surgical Planner -->
   <div id="modal-case" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full border border-slate-200 overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-semibold text-slate-900">Active Case Parameters</h3>
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 bg-teal-50/50 flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="modal-case-title" class="text-base font-semibold text-slate-900">Patient Case Profile &amp; Surgical Planner</h3>
+          <p class="text-xs text-slate-600">Auto-generates a tailored surgical checklist (throat pack, intra-op PA, drills), pre-op &amp; post-op med regimens, and case log entry</p>
+        </div>
         <button type="button" class="close-modal p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <form id="form-case-setup" class="p-5 space-y-4">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Tooth / Site #</label>
-            <input id="case-site" type="text" placeholder="e.g. #19 or #12"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500" />
+      <form id="form-case-setup" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <input id="case-edit-id" type="hidden" value="" />
+        <div class="p-5 space-y-4 overflow-y-auto thin-scroll flex-1">
+
+          <!-- 1. Patient & Site -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">1. Patient &amp; Site</span>
+              <span class="text-[10px] text-slate-500">Use initials or chart # (avoid full PHI)</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Initials / Case ID</label>
+                <input id="case-patient" type="text" placeholder="e.g. J.D. #104"
+                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Surgery Date</label>
+                <input id="case-date" type="date"
+                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Tooth / Site # *</label>
+                <input id="case-site" type="text" required placeholder="e.g. #19 or #12"
+                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Arch / Region</label>
+                <select id="case-region" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="post_mand">Posterior Mandible</option>
+                  <option value="ant_mand">Anterior Mandible</option>
+                  <option value="post_max">Posterior Maxilla</option>
+                  <option value="ant_max">Anterior Maxilla</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Arch / Region</label>
-            <select id="case-region" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
-              <option value="post_mand">Posterior Mandible</option>
-              <option value="ant_mand">Anterior Mandible</option>
-              <option value="post_max">Posterior Maxilla</option>
-              <option value="ant_max">Anterior Maxilla</option>
-            </select>
+
+          <!-- 2. Implant, Rescue Implant & Bone -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-100">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-teal-700">2. Implant, Rescue Implant &amp; Bone Density</span>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Primary Implant Ø</label>
+                <select id="case-diameter" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="3.75">NP Ø 3.75 mm (NobelParallel)</option>
+                  <option value="4.3" selected>RP Ø 4.3 mm (NobelParallel)</option>
+                  <option value="5.0">RP Ø 5.0 mm (NobelParallel)</option>
+                  <option value="5.5">WP Ø 5.5 mm (NobelParallel)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Primary Length</label>
+                <select id="case-length" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="7.0">7.0 mm</option>
+                  <option value="8.5">8.5 mm</option>
+                  <option value="10.0" selected>10.0 mm</option>
+                  <option value="11.5">11.5 mm</option>
+                  <option value="13.0">13.0 mm</option>
+                  <option value="15.0">15.0 mm</option>
+                  <option value="18.0">18.0 mm</option>
+                </select>
+              </div>
+              <div class="col-span-2 sm:col-span-1">
+                <label class="block text-xs font-medium text-slate-700 mb-1">Rescue Implant (On Hand)</label>
+                <input id="case-rescue" type="text" placeholder="Auto-suggested (e.g. RP Ø 5.0 × 10 mm)"
+                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-amber-50/40" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Bone Density</label>
+                <select id="case-density" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="D1">D1 (Hard / Cortical)</option>
+                  <option value="D2" selected>D2 (Medium-Dense)</option>
+                  <option value="D3">D3 (Medium-Spongy)</option>
+                  <option value="D4">D4 (Soft / Sparse)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Restoration Type</label>
+                <select id="case-restoration" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="screw">Screw-Retained Crown</option>
+                  <option value="cement">Cement-Retained Crown</option>
+                  <option value="locator">Locator Overdenture</option>
+                  <option value="hybrid">Full-Arch Hybrid</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Planned Flap</label>
+                <select id="case-flap" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="envelope">Envelope Flap</option>
+                  <option value="triangular">Triangular (3-Cornered)</option>
+                  <option value="trapezoidal">Trapezoidal (4-Cornered)</option>
+                  <option value="flapless">Flapless (Guided, ≥2 mm KT)</option>
+                </select>
+              </div>
+            </div>
           </div>
+
+          <!-- 3. Timing, Grafting & Sinus Lift -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-100">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-teal-700">3. Placement Timing, Grafting &amp; Sinus Lift</span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Placement Timing</label>
+                <select id="case-timing" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="healed">Healed / Delayed Site</option>
+                  <option value="immediate">Immediate Extraction Socket</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Bone Graft / Membrane</label>
+                <select id="case-graft" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="none">No Bone Graft</option>
+                  <option value="socket_plug">Socket Preservation + Collagen Plug</option>
+                  <option value="gbr_resorb">GBR + Resorbable Membrane</option>
+                  <option value="gbr_nonresorb">GBR + Non-Resorbable (d-PTFE)</option>
+                  <option value="block_graft">Autogenous Block Graft</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Sinus Lift</label>
+                <select id="case-sinus" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="none">No Sinus Lift</option>
+                  <option value="transcrestal">Transcrestal (Internal) Sinus Lift</option>
+                  <option value="lateral">Lateral Wall Sinus Window</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Medical History, ASA & Allergies -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-100">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-rose-700">4. Medical History, ASA &amp; Allergies</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">ASA Classification</label>
+                <select id="case-asa" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="ASA I">ASA I — Normal Healthy Patient</option>
+                  <option value="ASA II">ASA II — Mild Systemic Disease</option>
+                  <option value="ASA III">ASA III — Severe Systemic (Doctor Review)</option>
+                  <option value="ASA IV">ASA IV — Constant Threat (Defer Elective)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Penicillin Allergy</label>
+                <select id="case-pcn" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 bg-white">
+                  <option value="no">No Penicillin Allergy</option>
+                  <option value="yes">Penicillin Allergic (Avoid Clindamycin!)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700">
+              <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input id="case-risk-smoker" type="checkbox" class="rounded border-slate-300 text-teal-600" />
+                <span>Smoker / Vaping (&gt;10/day)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input id="case-risk-diabetes" type="checkbox" class="rounded border-slate-300 text-teal-600" />
+                <span>Diabetes (Uncontrolled / HbA1c &gt; 7.5%)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input id="case-risk-anticoag" type="checkbox" class="rounded border-slate-300 text-teal-600" />
+                <span>Blood Thinners / DOACs / Warfarin</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input id="case-risk-mronj" type="checkbox" class="rounded border-slate-300 text-teal-600" />
+                <span>Bisphosphonates / Prolia / Reclast</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input id="case-risk-radiation" type="checkbox" class="rounded border-slate-300 text-teal-600" />
+                <span>Head/Neck Radiation (&gt;50–60 Gy)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input id="case-risk-immuno" type="checkbox" class="rounded border-slate-300 text-teal-600" />
+                <span>Immunocompromised / Steroids / IE Risk</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input id="case-risk-ssri" type="checkbox" class="rounded border-slate-300 text-teal-600" />
+                <span>SSRI Use (10.6% non-integration)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input id="case-risk-local" type="checkbox" class="rounded border-slate-300 text-teal-600" />
+                <span>Severe Bruxism / Active Perio / Prior Fail</span>
+              </label>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Additional Medical History / Medications (optional)</label>
+              <input id="case-med-notes" type="text" placeholder="e.g. Controlled HTN (lisinopril), Eliquis 5 mg BID, NSAID allergy..."
+                class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+            </div>
+          </div>
+
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">NobelParallel TiUltra Ø</label>
-            <select id="case-diameter" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
-              <option value="3.75">NP Ø 3.75 mm</option>
-              <option value="4.3" selected>RP Ø 4.3 mm</option>
-              <option value="5.0">RP Ø 5.0 mm</option>
-              <option value="5.5">WP Ø 5.5 mm</option>
-            </select>
+        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2 shrink-0 flex-wrap">
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+            <input id="case-gen-checklist" type="checkbox" checked class="rounded border-slate-300 text-teal-600" />
+            <span>Generate custom surgical checklist</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <button type="button" class="close-modal px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200">
+              Cancel
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs">
+              Save Profile, Checklist &amp; Med Plan
+            </button>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Implant Length (mm)</label>
-            <select id="case-length" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
-              <option value="7.0">7.0 mm</option>
-              <option value="8.5">8.5 mm</option>
-              <option value="10.0" selected>10.0 mm</option>
-              <option value="11.5">11.5 mm</option>
-              <option value="13.0">13.0 mm</option>
-              <option value="15.0">15.0 mm</option>
-              <option value="18.0">18.0 mm</option>
-            </select>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Bone Density</label>
-            <select id="case-density" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
-              <option value="D1">D1 (Hard / Cortical)</option>
-              <option value="D2" selected>D2 (Medium-Dense)</option>
-              <option value="D3">D3 (Medium-Spongy)</option>
-              <option value="D4">D4 (Soft / Sparse)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Restoration Type</label>
-            <select id="case-restoration" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-500 bg-white">
-              <option value="screw">Screw-Retained Crown</option>
-              <option value="cement">Cement-Retained Crown</option>
-              <option value="locator">Locator Overdenture</option>
-              <option value="hybrid">Full-Arch Hybrid</option>
-            </select>
-          </div>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" class="close-modal px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">
-            Cancel
-          </button>
-          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white">
-            Save & Calculate in Chat
-          </button>
         </div>
       </form>
     </div>
@@ -2813,41 +2956,260 @@
       `).join('');
     }
 
+    const CASE_PROFILES_KEY = 'lyle_implant_case_profiles_v1';
+
+    function loadCaseProfilesMap() {
+      try {
+        return JSON.parse(localStorage.getItem(CASE_PROFILES_KEY) || '{}') || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveCaseProfileMeta(id, meta) {
+      try {
+        const map = loadCaseProfilesMap();
+        if (meta === null) delete map[id];
+        else map[id] = meta;
+        localStorage.setItem(CASE_PROFILES_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function suggestRescueImplant(diameter, length) {
+      const d = String(diameter || '4.3');
+      const l = String(length || '10.0');
+      const nextWidth = { '3.75': 'RP Ø 4.3', '4.3': 'RP Ø 5.0', '5.0': 'WP Ø 5.5', '5.5': 'WP Ø 5.5 (1 step shorter)' }[d] || 'Next width up';
+      const shorterLen = { '18.0': '15.0', '15.0': '13.0', '13.0': '11.5', '11.5': '10.0', '10.0': '8.5', '8.5': '7.0', '7.0': '7.0' }[l] || l;
+      return d === '5.5' ? `WP Ø 5.5 × ${shorterLen} mm` : `${nextWidth} × ${l} mm (or Ø ${d} × ${shorterLen} mm)`;
+    }
+
+    function buildCaseProfilePlan(p) {
+      const d = parseFloat(p.diameter) || 4.3;
+      const l = parseFloat(p.length) || 10.0;
+      const trueLen = (l - 0.5).toFixed(1);
+      const platform = d <= 3.75 ? 'NP' : (d >= 5.5 ? 'WP' : 'RP');
+      const pcn = p.pcn === 'yes';
+      const hasSinus = p.sinus !== 'none';
+      const hasGraft = p.graft !== 'none';
+      const isImmediate = p.timing === 'immediate';
+      const isHighRiskHost = p.asa === 'ASA III' || p.asa === 'ASA IV' || p.risks.immuno || p.risks.diabetes || p.risks.radiation;
+
+      // NobelParallel CC TiUltra drill sequence
+      let drillSeq = '';
+      if (d <= 3.75) {
+        drillSeq = p.density === 'D4' ? '#2 (Ø2.0) → (#3 Ø2.4/2.8 optional)' : (p.density === 'D1' ? '#2 (Ø2.0) → #3 (Ø2.4/2.8) → #4 (Ø2.8/3.2) → Cortical Drill → Screw Tap (25 rpm)' : '#2 (Ø2.0) → #3 (Ø2.4/2.8) → Cortical Drill → (Screw Tap if dense)');
+      } else if (d <= 4.3) {
+        drillSeq = p.density === 'D4' ? '#2 (Ø2.0) → #3 (Ø2.4/2.8) → (#5 Ø3.2/3.6 optional)' : (p.density === 'D1' ? '#2 (Ø2.0) → #3 (Ø2.4/2.8) → #5 (Ø3.2/3.6) → Cortical Drill → Screw Tap (25 rpm)' : '#2 (Ø2.0) → #3 (Ø2.4/2.8) → #5 (Ø3.2/3.6) → Cortical Drill → (Screw Tap if dense)');
+      } else if (d <= 5.0) {
+        drillSeq = p.density === 'D4' ? '#2 (Ø2.0) → #3 (Ø2.4/2.8) → #5 (Ø3.2/3.6) → (#6 Ø3.8/4.2 optional)' : (p.density === 'D1' ? '#2 (Ø2.0) → #3 (Ø2.4/2.8) → #5 (Ø3.2/3.6) → #6 (Ø3.8/4.2) → Cortical Drill → Screw Tap (25 rpm)' : '#2 (Ø2.0) → #3 (Ø2.4/2.8) → #5 (Ø3.2/3.6) → #6 (Ø3.8/4.2) → Cortical Drill → (Screw Tap if dense)');
+      } else {
+        drillSeq = p.density === 'D4' ? '#2 (Ø2.0) → #3 (Ø2.4/2.8) → #5 (Ø3.2/3.6) → #7 (Ø4.2/4.6) → (#8 Ø4.2/5.0 optional)' : (p.density === 'D1' ? '#2 (Ø2.0) → #3 (Ø2.4/2.8) → #5 (Ø3.2/3.6) → #8 (Ø4.2/5.0) → Cortical Drill → Screw Tap (25 rpm)' : '#2 (Ø2.0) → #3 (Ø2.4/2.8) → #5 (Ø3.2/3.6) → #8 (Ø4.2/5.0) → Cortical Drill → (Screw Tap if dense)');
+      }
+
+      // Labels
+      const graftLabels = { none: 'No Bone Graft', socket_plug: 'Socket Preservation + Collagen Plug', gbr_resorb: 'GBR + Resorbable Membrane', gbr_nonresorb: 'GBR + Non-Resorbable Membrane (d-PTFE)', block_graft: 'Autogenous Block Graft' };
+      const sinusLabels = { none: 'No Sinus Lift', transcrestal: 'Transcrestal (Internal) Sinus Lift', lateral: 'Lateral Wall Sinus Window' };
+      const flapLabels = { envelope: 'Envelope Flap', triangular: 'Triangular (3-Cornered) Flap', trapezoidal: 'Trapezoidal (4-Cornered) Flap', flapless: 'Flapless (Guided, ≥2 mm KT)' };
+      const regionLabels = { post_mand: 'Posterior Mandible', ant_mand: 'Anterior Mandible', post_max: 'Posterior Maxilla', ant_max: 'Anterior Maxilla' };
+
+      // Medical risk alerts
+      const medAlerts = [];
+      if (p.asa === 'ASA III' || p.asa === 'ASA IV') medAlerts.push(`${p.asa} — Rasner Doctor Review & medical clearance required${p.asa === 'ASA IV' ? ' (DEFER elective implant)' : ''}`);
+      if (pcn) medAlerts.push('Penicillin Allergy — AVOID Clindamycin (3.1×–10× failure risk; adverse events in Cochrane 2026 & 6.5% vs 0% in Santamaría Arrieta 2022)');
+      if (p.risks.smoker) medAlerts.push('Smoker/Vaping (>10/day) — Rasner Red Flag; counsel ≥7–14 days cessation, favor 2-stage cover screw');
+      if (p.risks.diabetes) medAlerts.push('Uncontrolled Diabetes (HbA1c >7.5–8.0%) — Rasner Red Flag; confirm recent HbA1c before surgery');
+      if (p.risks.anticoag) medAlerts.push(`Blood Thinners/DOACs — Plan modification (DOAC ${hasSinus || hasGraft ? '24–36 hr' : '12–24 hr'} holiday or Warfarin INR <2.5–3.0; check physician)`);
+      if (p.risks.mronj) medAlerts.push('Bisphosphonates / Prolia / Reclast — Screen MRONJ risk (IV BP / Prolia = Doctor Review)');
+      if (p.risks.radiation) medAlerts.push('Head/Neck Radiation (>50–60 Gy) — High ORN risk (ASA III, Doctor Review, wait ≥12 mo)');
+      if (p.risks.immuno) medAlerts.push('Immunocompromised / Steroids / IE Risk — Medical clearance & Misch Cat 4 coverage');
+      if (p.risks.ssri) medAlerts.push('SSRI Medication — Higher non-integration risk (10.6% vs 4.6%); favor cautious loading / 2-stage');
+      if (p.risks.local) medAlerts.push('Severe Bruxism / Active Perio / Prior Failure — Control perio first, nightguard plan, favor 2-stage');
+      if (p.medNotes) medAlerts.push(`Medical Notes: ${p.medNotes}`);
+
+      // Pre-Op & Post-Op Antibiotic Regimen (integrating Spanish Consensus 2022, Karameh/Misch 2023, Momand 2024, Cochrane 2026)
+      let preopAbx = '';
+      let postopAbx = '';
+      let mischTier = 'Misch Cat 1 (Low Risk)';
+      let pdfAbxShort = '';
+
+      if (hasSinus || p.graft === 'block_graft') {
+        mischTier = p.sinus === 'lateral' ? 'Misch Cat 4 · Very High Risk (Lateral Sinus)' : 'Misch Cat 4 · High Risk (Sinus / Block Graft)';
+        if (pcn) {
+          preopAbx = 'Ciprofloxacin 500 mg BID starting 1 DAY PRIOR to surgery (Spanish Consensus 2022)';
+          postopAbx = 'Ciprofloxacin 500 mg BID × 7 days post-op (avoid Clindamycin)';
+          pdfAbxShort = 'Pre-Op/Post-Op Rx: Ciprofloxacin 500 mg BID starting 1 day before surgery + 7 days post-op';
+        } else {
+          preopAbx = 'Augmentin (Amoxicillin/Clavulanate) 875 mg BID starting 1 DAY PRIOR to surgery (ensures sinus tissue levels)';
+          postopAbx = 'Augmentin 875 mg BID × 5–7 days post-op (covers beta-lactamase sinus pathogens)';
+          pdfAbxShort = 'Pre-Op/Post-Op Rx: Augmentin 875 mg BID starting 1 day before surgery + 5–7 days post-op';
+        }
+      } else if (isImmediate) {
+        mischTier = hasGraft ? 'Misch Cat 3 · Mod–High Risk (Immediate + Graft)' : 'Misch Cat 2 · Moderate Risk (Immediate Socket)';
+        if (pcn) {
+          preopAbx = 'Azithromycin 500 mg PO 1 hour prior (NO Clindamycin — 10× immediate failure risk)';
+          postopAbx = 'Azithromycin 250 mg QD × 5–7 days post-op (Karameh Table 2 alternatives: Clarithromycin 250 mg q12h or Metronidazole 500 mg q6h)';
+          pdfAbxShort = 'Pre-Op/Post-Op Rx: Azithromycin 500 mg 1 hr prior, then 250 mg daily × 5–7 days';
+        } else {
+          preopAbx = 'Amoxicillin 2–3 g PO 1 hour prior (treat immediate extraction socket as potentially infected — 3× failure risk w/ apical pathology)';
+          postopAbx = 'Amoxicillin 875 mg BID (Spanish Consensus) or 500 mg q8h (Karameh Table 2) × 5–7 days';
+          pdfAbxShort = 'Pre-Op/Post-Op Rx: Amoxicillin 2–3 g 1 hr prior, then 875 mg BID × 5–7 days';
+        }
+      } else if (isHighRiskHost) {
+        mischTier = 'Misch Cat 4 · High-Risk Host';
+        if (pcn) {
+          preopAbx = 'Azithromycin 500 mg PO 1 hour prior (confirm cardiologist/AHA regimen if IE risk)';
+          postopAbx = hasGraft ? 'Azithromycin 250 mg QD × 5 days post-op' : 'Single pre-op dose unless active infection/grafting requires 5-day course';
+          pdfAbxShort = hasGraft ? 'Pre-Op/Post-Op Rx: Azithromycin 500 mg 1 hr prior + 250 mg daily × 5 days' : 'Pre-Op Rx: Azithromycin 500 mg 1 hr prior to surgery';
+        } else {
+          preopAbx = 'Amoxicillin 2 g PO 1 hour prior to surgery (AHA/Cochrane baseline)';
+          postopAbx = hasGraft ? 'Amoxicillin 500 mg q8h (or 875 mg BID) × 5 days post-op' : 'Single pre-op dose unless surgical complexity/infection requires 5-day course';
+          pdfAbxShort = hasGraft ? 'Pre-Op/Post-Op Rx: Amoxicillin 2 g 1 hr prior + 5-day post-op course' : 'Pre-Op Rx: Amoxicillin 2 g 1 hr prior to surgery';
+        }
+      } else if (hasGraft) {
+        mischTier = (p.graft === 'gbr_nonresorb' || p.flap === 'trapezoidal') ? 'Misch Cat 3 · Mod–High Risk (GBR + Membrane)' : 'Misch Cat 2 · Moderate Risk (Bone Graft)';
+        if (pcn) {
+          preopAbx = 'Azithromycin 500 mg PO 1 hour prior to surgery';
+          postopAbx = p.graft === 'gbr_nonresorb' ? 'Consider Azithromycin 250 mg QD × 3 days (Misch Cat 3 extensive membrane) or single pre-op dose (Spanish Consensus)' : 'None routinely (Spanish Consensus single pre-op dose; Misch Cat 2 optional single post-op dose)';
+          pdfAbxShort = 'Pre-Op Rx: Azithromycin 500 mg 1 hr before surgery';
+        } else {
+          preopAbx = 'Amoxicillin 2–3 g PO 1 hour prior to surgery';
+          postopAbx = p.graft === 'gbr_nonresorb' ? 'Consider Amoxicillin 500 mg q8h × 3 days (Misch Cat 3 membrane) or single pre-op dose (Spanish Consensus)' : 'None routinely (Spanish Consensus single pre-op dose; Payer 2020 GBR RCT showed no added benefit to 3-day post-op course)';
+          pdfAbxShort = 'Pre-Op Rx: Amoxicillin 2 g 1 hr before surgery';
+        }
+      } else {
+        mischTier = 'Misch Cat 1 · Low Risk (Healthy Healed Site)';
+        if (pcn) {
+          preopAbx = 'Option A (Spanish Consensus): Azithromycin 500 mg PO 1 hr prior — OR Option B (Momand 2024 NNT 143 / Healed RR 1.10 / Misch Cat 1): No antibiotic (pre-op Peridex rinse only)';
+          postopAbx = 'None — do NOT prescribe post-op antibiotics for healthy healed single-implant placement (Cochrane 2026 & Momand 2024)';
+          pdfAbxShort = 'Pre-Op: Per Dr. Smith (Azithromycin 500 mg 1 hr prior if prescribed; no post-op antibiotics needed)';
+        } else {
+          preopAbx = 'Option A (Cochrane 2026 NNT 19 / Spanish Consensus): Amoxicillin 2 g PO 1 hr prior — OR Option B (Momand 2024 NNT 143 / Healed RR 1.10 / Misch Cat 1): No antibiotic (pre-op Peridex rinse only)';
+          postopAbx = 'None — single pre-op dose equals multi-dose with lower allergy/resistance risk (Cochrane 2026 & Momand 2024)';
+          pdfAbxShort = 'Pre-Op: Amoxicillin 2 g 1 hr prior (if prescribed) — no routine post-op antibiotics';
+        }
+      }
+
+      const needsSteroid = p.flap === 'triangular' || p.flap === 'trapezoidal' || p.sinus === 'lateral';
+      const steroidNote = needsSteroid
+        ? `Consider post-surgical steroid (${flapLabels[p.flap]}${p.sinus === 'lateral' ? ' + Lateral Sinus Window' : ''} — Cadaver Course pp. 57 & 60).`
+        : 'No routine steroid needed for envelope/flapless approach.';
+
+      const painNote = p.risks.anticoag
+        ? 'Pain: Acetaminophen 1,000 mg q6h (verify NSAID/Ibuprofen safety with patient\'s blood thinner/physician before combining Ibuprofen 600 mg).'
+        : 'Pain (if medically safe): Ibuprofen 600 mg + Acetaminophen 1,000 mg taken together q6h × 24 hr, then alternating every 3 hours after Day 1.';
+
+      const rinsePre = '0.12% Chlorhexidine (Peridex) pre-op rinse immediately before surgery + baseline vitals.';
+      const rinsePost = 'Warm salt water (½ tsp in 8 oz water) starting Day 2 (no spitting until Day 3) + alcohol-free ClōSYS rinse (Ultra Sensitive Unflavored / Gentle Mint) to protect healing fibroblasts. Reserve Monoject + Peridex for 2-wk infection/graft-loss rescue only.';
+      const followUpTiming = p.graft === 'gbr_nonresorb'
+        ? '24–48 hr doctor phone call + 2-week suture check + 3–6 week NON-RESORBABLE membrane removal!'
+        : '24–48 hr doctor phone call + 2-week suture removal & healing check.';
+
+      const prefer2Stage = p.density === 'D3' || p.density === 'D4' || hasGraft || hasSinus || isImmediate || p.risks.smoker || p.risks.ssri;
+      const stageRec = prefer2Stage
+        ? '2-Stage (Cover Screw) favored (D3/D4, graft/sinus, immediate, or systemic risk — confirm ≥35 Ncm if considering 1-stage)'
+        : '1-Stage (Healing Abutment) candidate if primary stability ≥35 Ncm, intact bone & ≥2 mm KT (otherwise 2-Stage Cover Screw)';
+
+      const preopSummary = `${mischTier} | Antibiotic: ${preopAbx} | Pre-Op Prep: ${rinsePre}${p.risks.anticoag ? ' | Verify blood thinner / DOAC holiday.' : ''}`;
+      const postopSummary = `Post-Op Abx: ${postopAbx} | Steroid: ${steroidNote} | ${painNote} | Post-Op Rinse: ${rinsePost} | Follow-Up: ${followUpTiming}`;
+
+      // Tailored Surgical Checklist Steps
+      const checklistSteps = [
+        `Pre-Op Medical & Consent Check (${p.asa}${pcn ? ' • PCN ALLERGY — NO CLINDAMYCIN' : ''}): Review med history${medAlerts.length ? ' — ALERTS: ' + medAlerts.join('; ') : ''}; verify signed informed consent & baseline vitals`,
+        `Pre-Op Meds & Antimicrobial Rinse: Confirm patient took pre-op regimen (${preopAbx}) and rinse with 0.12% Peridex (CHX) immediately prior to surgery`,
+        `Operatory Inventory Check: Confirm Primary Implant (NobelParallel CC ${platform} Ø ${p.diameter} × ${p.length} mm) AND Rescue Implant (${p.rescue}) are physically in the room${hasGraft ? ' + ' + graftLabels[p.graft] + ' kit' : ''}${hasSinus ? ' + ' + sinusLabels[p.sinus] + ' kit' : ''}`,
+        `Airway Protection: Place C-Sponge / Throat Pack securely before opening surgical kit or starting osteotomy`,
+        `Flap Design & Access (${flapLabels[p.flap]}): Raise atraumatic flap for full ridge visibility & irrigation${needsSteroid ? ' (plan post-surgical steroid for releasing flap/lateral window)' : ''}`,
+        `PADS Osteotomy & NobelParallel Drill Sequence (${p.density}): ${drillSeq} — 2000 rpm, cold sterile saline (<47°C), locked wrist, pumping 1.5–2 mm increments. Nobel p. 134: laser drill marks are true depth (NobelParallel ${p.length} mm implant measures ${trueLen} mm)`,
+        `INTRA-OP RADIOGRAPH (Mandatory): Place Direction Indicator after Ø 2.0 mm Twist Drill and take Intra-Op PA Radiograph to verify angulation, root clearance (≥1.5 mm), and nerve/sinus safety (≥2 mm IAN / ≥1 mm sinus)`,
+        ...(hasSinus ? [`Sinus Elevation (${sinusLabels[p.sinus]}): Verify membrane integrity (Valsalva/visual) and document graft material; follow sinus precautions`] : []),
+        ...(hasGraft ? [`Bone Grafting (${graftLabels[p.graft]}): Do NOT mix antibiotics into bone graft (lowers pH). Verify 3-fold membrane role (cell exclusion, containment, bacterial barrier)${p.graft === 'gbr_nonresorb' ? ' — schedule 3–6 wk non-resorbable membrane removal!' : ''}`] : []),
+        `Implant Placement & Torque: Insert at 25 rpm, align black hex indicator parallel to buccal wall, target 35–45 Ncm (NEVER exceed 45 Ncm on NobelParallel CC); switch to rescue (${p.rescue}) if stability <20 Ncm`,
+        `1-Stage vs 2-Stage Decision: ${stageRec}`,
+        `FINAL POST-OP RADIOGRAPH & SPONGE COUNT: Take Final PA or CBCT Radiograph to confirm full seating & anatomical clearance; REMOVE C-Sponge / Throat Pack and verify sponge count`,
+        `Closure & Post-Op Handoff: Suture (Rule of 3's: 3 mm margin/spacing/tail; Glycolon/d-PTFE), confirm zero RPD/flipper pressure, deliver Post-Op Meds (${painNote}) + alcohol-free ClōSYS rinse instructions, 24–48 hr call, and ${followUpTiming}`
+      ];
+
+      const pdfRxNote = `${p.site ? 'Site ' + p.site + ' | ' : ''}${pdfAbxShort} | Post-Op Rinse: Alcohol-free CloSYS + warm salt water | Follow-Up: ${p.graft === 'gbr_nonresorb' ? '2-wk suture check & 3–6 wk membrane removal' : '2-week suture removal'}`;
+
+      return {
+        platform,
+        trueLen,
+        drillSeq,
+        mischTier,
+        medAlerts,
+        preopAbx,
+        postopAbx,
+        steroidNote,
+        painNote,
+        rinsePre,
+        rinsePost,
+        followUpTiming,
+        stageRec,
+        preopSummary,
+        postopSummary,
+        checklistSteps,
+        pdfRxNote,
+        graftLabel: graftLabels[p.graft],
+        sinusLabel: sinusLabels[p.sinus],
+        flapLabel: flapLabels[p.flap],
+        regionLabel: regionLabels[p.region]
+      };
+    }
+
     function renderCaseLogs() {
       const logs = state.caseLogs || [];
+      const profilesMap = loadCaseProfilesMap();
       const q = (document.getElementById('caselog-search').value || '').toLowerCase().trim();
       const filter = document.getElementById('caselog-filter').value;
 
       const torques = logs.map(l => parseFloat(l.torque)).filter(n => !isNaN(n) && n > 0);
       const avgTorque = torques.length ? (torques.reduce((a, b) => a + b, 0) / torques.length).toFixed(0) : '—';
-      const varianceCount = logs.filter(l => l.outcome === 'variance').length;
-      document.getElementById('caselog-stats').textContent = `${logs.length} case(s) • ${varianceCount} variance(s) • Avg Torque: ${avgTorque} Ncm`;
+      const plannedCount = logs.filter(l => (l.stage || '').startsWith('Planned')).length;
+      const varianceCount = logs.filter(l => !(l.stage || '').startsWith('Planned') && l.outcome === 'variance').length;
+      document.getElementById('caselog-stats').textContent = `${logs.length} case(s) • ${plannedCount} planned • ${varianceCount} variance(s) • Avg Torque: ${avgTorque} Ncm`;
 
       const filtered = logs.filter(l => {
-        if (filter !== 'all' && l.outcome !== filter) return false;
+        const isPlanned = (l.stage || '').startsWith('Planned');
+        if (filter === 'planned' && !isPlanned) return false;
+        if (filter === 'variance' && (isPlanned || l.outcome !== 'variance')) return false;
+        if (filter === 'matched' && (isPlanned || l.outcome !== 'matched')) return false;
         if (!q) return true;
-        return [l.site, l.diameter, l.length, l.density, l.stage, l.expected, l.actual, l.takeaway]
+        const prof = profilesMap[l.id];
+        return [l.site, l.diameter, l.length, l.density, l.stage, l.expected, l.actual, l.takeaway, prof?.patientLabel, prof?.rescue, prof?.graftLabel, prof?.sinusLabel, prof?.asa]
           .some(v => (v || '').toLowerCase().includes(q));
       });
 
       const listEl = document.getElementById('caselog-list');
       if (!filtered.length) {
         listEl.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">
-          ${logs.length ? 'No logged cases match your filter.' : 'No cases logged yet. Click "+ Log Case" to record your first surgery (expected vs. what happened).'}
+          ${logs.length ? 'No cases match your filter.' : 'No patient case profiles yet. Click "+ New Case Profile" to create a case with a tailored surgical checklist, pre-op/post-op med regimens, and patient PDF.'}
         </div>`;
         return;
       }
 
       listEl.innerHTML = filtered.map(l => {
-        const isVar = l.outcome === 'variance';
-        const badgeCls = isVar ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200';
-        const badgeTxt = isVar ? 'Variance / Lesson' : 'Matched Expected';
+        const prof = profilesMap[l.id] || null;
+        const isPlanned = (l.stage || '').startsWith('Planned');
+        const isVar = !isPlanned && l.outcome === 'variance';
+        const badgeCls = isPlanned
+          ? 'bg-sky-50 text-sky-800 border-sky-200'
+          : (isVar ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200');
+        const badgeTxt = isPlanned ? 'Planned (Pre-Op)' : (isVar ? 'Variance / Lesson' : 'Matched Expected');
+        const linkedCl = prof && prof.checklistId ? state.checklists.find(c => c.id === prof.checklistId) : null;
+        const clDone = linkedCl ? linkedCl.items.filter(i => i.done).length : 0;
+        const clTotal = linkedCl ? linkedCl.items.length : 0;
+
         return `
-          <div class="rounded-xl bg-white border border-slate-200 p-4 shadow-2xs space-y-2.5">
+          <div class="rounded-xl bg-white border ${isPlanned ? 'border-teal-200' : 'border-slate-200'} p-4 shadow-2xs space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-sm font-semibold text-slate-900">Site ${escapeHtml(l.site)}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">Ø${escapeHtml(l.diameter)}×${escapeHtml(l.length)} mm • ${escapeHtml(l.density)}</span>
+                ${prof && prof.rescue ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200">Rescue: ${escapeHtml(prof.rescue)}</span>` : ''}
+                ${prof && prof.asa ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${prof.asa === 'ASA III' || prof.asa === 'ASA IV' ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-slate-100 text-slate-700'}">${escapeHtml(prof.asa)}</span>` : ''}
+                ${prof && prof.pcn === 'yes' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-600 text-white">PCN Allergy</span>` : ''}
+                ${prof && prof.graft && prof.graft !== 'none' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-800 border border-purple-200">${escapeHtml(prof.graftLabel || prof.graft)}</span>` : ''}
+                ${prof && prof.sinus && prof.sinus !== 'none' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">${escapeHtml(prof.sinusLabel || prof.sinus)}</span>` : ''}
                 ${l.torque ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-200">${escapeHtml(l.torque)} Ncm</span>` : ''}
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeCls}">${badgeTxt}</span>
                 <span class="text-[11px] text-slate-400">${escapeHtml(l.date || '')}</span>
@@ -2857,31 +3219,78 @@
                   class="btn-log-chat p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition">
                   <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
                 </button>
-                <button type="button" data-log-id="${l.id}" title="Edit case log"
-                  class="btn-log-edit p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" data-log-id="${l.id}" title="Delete case log"
+                ${prof ? `<button type="button" data-log-id="${l.id}" title="Edit patient case profile"
+                  class="btn-case-edit-profile p-1.5 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 transition">
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                </button>` : ''}
+                <button type="button" data-log-id="${l.id}" title="Delete case"
                   class="btn-log-del p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
             </div>
-            <div class="text-[11px] text-slate-500">${escapeHtml(l.stage || '')}</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">Expected</div>
-                <p class="text-slate-700 leading-relaxed">${escapeHtml(l.expected)}</p>
+
+            ${prof ? `
+              ${prof.medAlerts && prof.medAlerts.length ? `
+                <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-900 leading-relaxed">
+                  <span class="font-bold uppercase tracking-wider text-[10px]">Medical Alerts:</span> ${escapeHtml(prof.medAlerts.join(' • '))}
+                </div>` : ''}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div class="p-2.5 rounded-lg bg-teal-50/50 border border-teal-200">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-teal-800 mb-0.5">Pre-Op Med Regimen</div>
+                  <p class="text-slate-800 leading-relaxed">${escapeHtml(prof.preopSummary)}</p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-sky-50/50 border border-sky-200">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-sky-900 mb-0.5">Post-Op Med &amp; ClōSYS Regimen</div>
+                  <p class="text-slate-800 leading-relaxed">${escapeHtml(prof.postopSummary)}</p>
+                </div>
               </div>
-              <div class="p-2.5 rounded-lg ${isVar ? 'bg-amber-50/50 border-amber-200' : 'bg-emerald-50/40 border-emerald-200'} border">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">What Happened</div>
-                <p class="text-slate-700 leading-relaxed">${escapeHtml(l.actual)}</p>
+            ` : `
+              <div class="text-[11px] text-slate-500">${escapeHtml(l.stage || '')}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">Expected / Plan</div>
+                  <p class="text-slate-700 leading-relaxed">${escapeHtml(l.expected)}</p>
+                </div>
+                <div class="p-2.5 rounded-lg ${isVar ? 'bg-amber-50/50 border-amber-200' : 'bg-emerald-50/40 border-emerald-200'} border">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">What Happened</div>
+                  <p class="text-slate-700 leading-relaxed">${escapeHtml(l.actual)}</p>
+                </div>
               </div>
-            </div>
+            `}
+
+            ${prof && !isPlanned ? `
+              <div class="p-2.5 rounded-lg ${isVar ? 'bg-amber-50/60 border-amber-200' : 'bg-emerald-50/50 border-emerald-200'} border text-xs">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-0.5">Logged Surgical Outcome (${escapeHtml(l.stage || '')})</div>
+                <p class="text-slate-800 leading-relaxed">${escapeHtml(l.actual)}</p>
+              </div>
+            ` : ''}
+
             ${l.takeaway ? `
               <div class="p-2.5 rounded-lg bg-teal-50/60 border border-teal-200 text-xs text-teal-900">
                 <span class="font-semibold">Protocol Fine-Tune:</span> ${escapeHtml(l.takeaway)}
               </div>` : ''}
+
+            <!-- Quick Action Strip -->
+            <div class="no-print flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+              ${linkedCl ? `
+                <button type="button" data-checklist-id="${linkedCl.id}"
+                  class="btn-case-checklist inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 hover:bg-teal-700 text-white transition">
+                  <i data-lucide="check-square" class="w-3 h-3"></i>
+                  <span>Surgical Checklist (${clDone}/${clTotal})</span>
+                </button>` : ''}
+              ${prof ? `
+                <button type="button" data-log-id="${l.id}"
+                  class="btn-case-pdf inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 transition">
+                  <i data-lucide="file-down" class="w-3 h-3"></i>
+                  <span>Patient PDF</span>
+                </button>` : ''}
+              <button type="button" data-log-id="${l.id}"
+                class="btn-log-edit inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                <i data-lucide="clipboard-check" class="w-3 h-3"></i>
+                <span>${isPlanned ? 'Record Surgical Outcome' : 'Edit Outcome'}</span>
+              </button>
+            </div>
           </div>
         `;
       }).join('');
@@ -3046,7 +3455,7 @@
       document.getElementById('modal-caselog').classList.remove('hidden');
     }
 
-    document.getElementById('btn-new-caselog').addEventListener('click', openCaseLogModal);
+    document.getElementById('btn-new-caselog').addEventListener('click', () => openCaseProfileModal());
 
     document.getElementById('form-caselog').addEventListener('submit', e => {
       e.preventDefault();
@@ -3078,6 +3487,32 @@
     });
 
     document.getElementById('caselog-list').addEventListener('click', e => {
+      const clBtn = e.target.closest('.btn-case-checklist');
+      if (clBtn) {
+        state.activeChecklistId = clBtn.dataset.checklistId;
+        state.activeWsTab = 'checklists';
+        saveState();
+        renderAll();
+        showToast('Opened custom surgical checklist');
+        return;
+      }
+      const pdfBtn = e.target.closest('.btn-case-pdf');
+      if (pdfBtn) {
+        const prof = loadCaseProfilesMap()[pdfBtn.dataset.logId];
+        loadOfficePrefs();
+        if (prof && prof.pdfRxNote) {
+          document.getElementById('pdf-custom-note').value = prof.pdfRxNote;
+          getOfficePrefs();
+        }
+        openHandoutsModal();
+        showToast('Pre-filled patient Rx note on Combined Implant PDF');
+        return;
+      }
+      const editProfBtn = e.target.closest('.btn-case-edit-profile');
+      if (editProfBtn) {
+        openCaseProfileModal(editProfBtn.dataset.logId);
+        return;
+      }
       const chatBtn = e.target.closest('.btn-log-chat');
       if (chatBtn) {
         const l = state.caseLogs.find(x => x.id === chatBtn.dataset.logId);
@@ -3107,7 +3542,8 @@
       if (editBtn) {
         const l = state.caseLogs.find(x => x.id === editBtn.dataset.logId);
         if (l) {
-          document.getElementById('modal-caselog-title').textContent = 'Edit Surgical Case';
+          const isPlanned = (l.stage || '').startsWith('Planned');
+          document.getElementById('modal-caselog-title').textContent = isPlanned ? 'Record Surgical Outcome' : 'Edit Surgical Outcome';
           document.getElementById('cl-edit-id').value = l.id;
           document.getElementById('cl-date').value = l.date || '';
           document.getElementById('cl-site').value = l.site || '';
@@ -3116,9 +3552,9 @@
           document.getElementById('cl-length').value = l.length || '10.0';
           document.getElementById('cl-density').value = l.density || 'D2';
           document.getElementById('cl-torque').value = l.torque || '';
-          document.getElementById('cl-stage').value = l.stage || '1-Stage (Healing Abutment)';
+          document.getElementById('cl-stage').value = isPlanned ? '1-Stage (Healing Abutment)' : (l.stage || '1-Stage (Healing Abutment)');
           document.getElementById('cl-expected').value = l.expected || '';
-          document.getElementById('cl-actual').value = l.actual || '';
+          document.getElementById('cl-actual').value = isPlanned && (l.actual || '').startsWith('Pending surgery') ? '' : (l.actual || '');
           document.getElementById('cl-takeaway').value = l.takeaway || '';
           document.getElementById('modal-caselog').classList.remove('hidden');
         }
@@ -3126,10 +3562,11 @@
       }
       const delBtn = e.target.closest('.btn-log-del');
       if (delBtn) {
+        saveCaseProfileMeta(delBtn.dataset.logId, null);
         state.caseLogs = state.caseLogs.filter(x => x.id !== delBtn.dataset.logId);
         saveState();
         renderAll();
-        showToast('Case log deleted');
+        showToast('Case deleted');
       }
     });
 
@@ -3258,33 +3695,226 @@
       });
     });
 
-    document.getElementById('btn-case-setup').addEventListener('click', () => {
-      if (state.caseParams) {
-        document.getElementById('case-site').value = state.caseParams.site || '';
-        document.getElementById('case-region').value = state.caseParams.region || 'post_mand';
-        document.getElementById('case-diameter').value = state.caseParams.diameter || '4.3';
-        document.getElementById('case-length').value = state.caseParams.length || '10.0';
-        document.getElementById('case-density').value = state.caseParams.density || 'D2';
-        document.getElementById('case-restoration').value = state.caseParams.restoration || 'screw';
+    function openCaseProfileModal(editLogId = '') {
+      const form = document.getElementById('form-case-setup');
+      form.reset();
+      document.getElementById('case-edit-id').value = editLogId || '';
+      document.getElementById('modal-case-title').textContent = editLogId
+        ? 'Edit Patient Case Profile'
+        : 'Patient Case Profile & Surgical Planner';
+
+      const prof = editLogId ? loadCaseProfilesMap()[editLogId] : null;
+      const logEntry = editLogId ? (state.caseLogs || []).find(x => x.id === editLogId) : null;
+
+      if (prof) {
+        document.getElementById('case-patient').value = prof.patientLabel || '';
+        document.getElementById('case-date').value = (logEntry && logEntry.date) || new Date().toISOString().slice(0, 10);
+        document.getElementById('case-site').value = prof.site || '';
+        document.getElementById('case-region').value = prof.region || 'post_mand';
+        document.getElementById('case-diameter').value = prof.diameter || '4.3';
+        document.getElementById('case-length').value = prof.length || '10.0';
+        document.getElementById('case-rescue').value = prof.rescue || suggestRescueImplant(prof.diameter, prof.length);
+        document.getElementById('case-density').value = prof.density || 'D2';
+        document.getElementById('case-restoration').value = prof.restoration || 'screw';
+        document.getElementById('case-flap').value = prof.flap || 'envelope';
+        document.getElementById('case-timing').value = prof.timing || 'healed';
+        document.getElementById('case-graft').value = prof.graft || 'none';
+        document.getElementById('case-sinus').value = prof.sinus || 'none';
+        document.getElementById('case-asa').value = prof.asa || 'ASA I';
+        document.getElementById('case-pcn').value = prof.pcn || 'no';
+        document.getElementById('case-risk-smoker').checked = Boolean(prof.risks && prof.risks.smoker);
+        document.getElementById('case-risk-diabetes').checked = Boolean(prof.risks && prof.risks.diabetes);
+        document.getElementById('case-risk-anticoag').checked = Boolean(prof.risks && prof.risks.anticoag);
+        document.getElementById('case-risk-mronj').checked = Boolean(prof.risks && prof.risks.mronj);
+        document.getElementById('case-risk-radiation').checked = Boolean(prof.risks && prof.risks.radiation);
+        document.getElementById('case-risk-immuno').checked = Boolean(prof.risks && prof.risks.immuno);
+        document.getElementById('case-risk-ssri').checked = Boolean(prof.risks && prof.risks.ssri);
+        document.getElementById('case-risk-local').checked = Boolean(prof.risks && prof.risks.local);
+        document.getElementById('case-med-notes').value = prof.medNotes || '';
+        document.getElementById('case-gen-checklist').checked = true;
+      } else {
+        document.getElementById('case-date').value = new Date().toISOString().slice(0, 10);
+        const baseD = (state.caseParams && state.caseParams.diameter) || '4.3';
+        const baseL = (state.caseParams && state.caseParams.length) || '10.0';
+        document.getElementById('case-diameter').value = baseD;
+        document.getElementById('case-length').value = baseL;
+        document.getElementById('case-rescue').value = suggestRescueImplant(baseD, baseL);
+        if (state.caseParams) {
+          document.getElementById('case-region').value = state.caseParams.region || 'post_mand';
+          document.getElementById('case-density').value = state.caseParams.density || 'D2';
+          document.getElementById('case-restoration').value = state.caseParams.restoration || 'screw';
+        }
+        document.getElementById('case-gen-checklist').checked = true;
       }
       document.getElementById('modal-case').classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    ['case-diameter', 'case-length'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        const d = document.getElementById('case-diameter').value;
+        const l = document.getElementById('case-length').value;
+        document.getElementById('case-rescue').value = suggestRescueImplant(d, l);
+      });
+    });
+
+    document.getElementById('btn-case-setup').addEventListener('click', () => openCaseProfileModal());
+    document.getElementById('modal-case').addEventListener('click', e => {
+      if (e.target.id === 'modal-case') document.getElementById('modal-case').classList.add('hidden');
     });
 
     document.getElementById('form-case-setup').addEventListener('submit', e => {
       e.preventDefault();
-      state.caseParams = {
-        site: document.getElementById('case-site').value.trim(),
+      const editId = document.getElementById('case-edit-id').value;
+      const patientLabel = document.getElementById('case-patient').value.trim();
+      const date = document.getElementById('case-date').value || new Date().toISOString().slice(0, 10);
+      const rawSite = document.getElementById('case-site').value.trim() || '#19';
+      const siteDisplay = patientLabel ? `${rawSite} (${patientLabel})`.slice(0, 95) : rawSite.slice(0, 95);
+      const diameter = document.getElementById('case-diameter').value;
+      const length = document.getElementById('case-length').value;
+      const rescue = document.getElementById('case-rescue').value.trim() || suggestRescueImplant(diameter, length);
+
+      const profile = {
+        patientLabel,
+        site: rawSite,
         region: document.getElementById('case-region').value,
-        diameter: document.getElementById('case-diameter').value,
-        length: document.getElementById('case-length').value,
+        diameter,
+        length,
+        rescue,
         density: document.getElementById('case-density').value,
-        restoration: document.getElementById('case-restoration').value
+        restoration: document.getElementById('case-restoration').value,
+        flap: document.getElementById('case-flap').value,
+        timing: document.getElementById('case-timing').value,
+        graft: document.getElementById('case-graft').value,
+        sinus: document.getElementById('case-sinus').value,
+        asa: document.getElementById('case-asa').value,
+        pcn: document.getElementById('case-pcn').value,
+        risks: {
+          smoker: document.getElementById('case-risk-smoker').checked,
+          diabetes: document.getElementById('case-risk-diabetes').checked,
+          anticoag: document.getElementById('case-risk-anticoag').checked,
+          mronj: document.getElementById('case-risk-mronj').checked,
+          radiation: document.getElementById('case-risk-radiation').checked,
+          immuno: document.getElementById('case-risk-immuno').checked,
+          ssri: document.getElementById('case-risk-ssri').checked,
+          local: document.getElementById('case-risk-local').checked
+        },
+        medNotes: document.getElementById('case-med-notes').value.trim()
       };
+
+      const plan = buildCaseProfilePlan(profile);
+      const caseId = editId || ('case_' + Date.now());
+      const existingProf = editId ? loadCaseProfilesMap()[editId] : null;
+      const existingLog = editId ? (state.caseLogs || []).find(x => x.id === editId) : null;
+
+      // Update active caseParams (strictly preserving Firestore allowed keys!)
+      state.caseParams = {
+        site: siteDisplay,
+        region: profile.region,
+        diameter: profile.diameter,
+        length: profile.length,
+        density: profile.density,
+        restoration: profile.restoration
+      };
+
+      // Generate or update custom surgical checklist
+      let checklistId = existingProf && existingProf.checklistId ? existingProf.checklistId : '';
+      if (document.getElementById('case-gen-checklist').checked) {
+        const clTitle = `Case ${rawSite}${patientLabel ? ' (' + patientLabel + ')' : ''}`.slice(0, 60);
+        const clDesc = `${plan.platform} Ø${diameter}×${length} mm • Rescue: ${rescue} • ${profile.density} • ${profile.asa}${profile.pcn === 'yes' ? ' • PCN Allergy' : ''}`.slice(0, 480);
+        const existingCl = checklistId ? state.checklists.find(c => c.id === checklistId) : null;
+        if (existingCl) {
+          existingCl.title = clTitle;
+          existingCl.description = clDesc;
+          existingCl.items = plan.checklistSteps.map((text, idx) => ({ id: existingCl.id + '_' + idx, text, done: false }));
+        } else {
+          checklistId = 'cl_case_' + Date.now();
+          state.checklists.push({
+            id: checklistId,
+            title: clTitle,
+            description: clDesc,
+            custom: true,
+            items: plan.checklistSteps.map((text, idx) => ({ id: checklistId + '_' + idx, text, done: false }))
+          });
+        }
+        state.activeChecklistId = checklistId;
+      }
+
+      // Save rich profile metadata locally
+      saveCaseProfileMeta(caseId, {
+        ...profile,
+        checklistId,
+        graftLabel: plan.graftLabel,
+        sinusLabel: plan.sinusLabel,
+        flapLabel: plan.flapLabel,
+        regionLabel: plan.regionLabel,
+        medAlerts: plan.medAlerts,
+        preopSummary: plan.preopSummary,
+        postopSummary: plan.postopSummary,
+        pdfRxNote: plan.pdfRxNote
+      });
+
+      // Save Firestore-safe case log entry (strictly matching firestore.rules allowed keys!)
+      const expectedText = [
+        `Primary: NobelParallel CC ${plan.platform} Ø${diameter}×${length} mm (true ${plan.trueLen} mm) | Rescue: ${rescue} | Bone: ${profile.density} | ${plan.regionLabel} | ${plan.flapLabel}`,
+        `Timing: ${profile.timing === 'immediate' ? 'Immediate Extraction Socket' : 'Healed Site'} | Graft: ${plan.graftLabel} | Sinus: ${plan.sinusLabel}`,
+        `Medical (${profile.asa}${profile.pcn === 'yes' ? ', PCN Allergy' : ''}): ${plan.medAlerts.length ? plan.medAlerts.join('; ') : 'No red flags'}`,
+        `Drills: ${plan.drillSeq}`,
+        `PRE-OP MEDS: ${plan.preopSummary}`,
+        `POST-OP MEDS & RINSE: ${plan.postopSummary}`
+      ].join('\n').slice(0, 4900);
+
+      const entry = {
+        id: caseId,
+        date,
+        site: siteDisplay,
+        outcome: existingLog ? existingLog.outcome : 'matched',
+        diameter,
+        length,
+        density: profile.density,
+        torque: existingLog ? existingLog.torque : '',
+        stage: existingLog ? existingLog.stage : 'Planned (Pre-Op)',
+        expected: expectedText,
+        actual: existingLog ? existingLog.actual : 'Pending surgery — click "Record Surgical Outcome" after placement to log actual torque, bone feel, and lessons.',
+        takeaway: existingLog ? existingLog.takeaway : ''
+      };
+
+      if (editId && existingLog) {
+        const idx = state.caseLogs.findIndex(x => x.id === editId);
+        if (idx !== -1) state.caseLogs[idx] = entry;
+      } else {
+        state.caseLogs.unshift(entry);
+      }
+
+      // Post full tailored surgical plan to chatbot
+      state.messages.push({
+        id: 'u_' + Date.now(),
+        role: 'user',
+        text: `Generate surgical plan, checklist & med regimens for Site ${siteDisplay} (${plan.platform} Ø${diameter}×${length} mm, ${profile.density})`
+      });
+      state.messages.push({
+        id: 'a_' + (Date.now() + 1),
+        role: 'assistant',
+        title: `Case Profile & Surgical Plan — Site ${siteDisplay}`,
+        text: `Saved to Cases & Log${checklistId ? ' and generated your custom Surgical Checklist (with C-Sponge throat pack & intra-op PA radiograph)' : ''}:`,
+        steps: [
+          `Implant & Rescue: Primary NobelParallel CC ${plan.platform} Ø${diameter}×${length} mm (true ${plan.trueLen} mm) | Rescue on hand: ${rescue}`,
+          `Complexity & Flap: ${profile.density} • ${plan.regionLabel} • ${profile.timing === 'immediate' ? 'Immediate Socket' : 'Healed Site'} • ${plan.graftLabel} • ${plan.sinusLabel} • ${plan.flapLabel}`,
+          ...(plan.medAlerts.length ? [`Medical Alerts (${profile.asa}): ${plan.medAlerts.join(' • ')}`] : [`Medical Screening: ${profile.asa} — No Rasner red flags`]),
+          `Drill Sequence (2000 rpm, <47°C): ${plan.drillSeq} + Intra-Op PA after Ø2.0 mm Twist Drill`,
+          `Pre-Op Med Regimen: ${plan.preopSummary}`,
+          `Post-Op Med & ClōSYS Rinse Regimen: ${plan.postopSummary}`,
+          `Placement & Stage Plan: 25 rpm, 35–45 Ncm max, C-Sponge throat pack + final PA/CBCT verification • ${plan.stageRec}`
+        ],
+        sources: ['2 Day Cadaver Course PDF.pdf (pp. 41–45, 57, 60, 98–104, 127–141)', 'Karameh & Abu-Ta\'a (2023)', 'Momand et al. (2024)', 'Cochrane (2026) CD004152.pub5'],
+        protocolSuggestion: null
+      });
+
+      state.activeWsTab = 'caselog';
       document.getElementById('modal-case').classList.add('hidden');
       saveState();
-      renderHeaderCase();
-      handleSendMessage('Calculate drill protocol for my active case');
-      showToast('Case parameters saved');
+      renderAll();
+      showToast(`Created Case Profile & Surgical Checklist for ${rawSite}`);
     });
 
     document.getElementById('btn-new-checklist').addEventListener('click', () => {
