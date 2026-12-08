@@ -1492,20 +1492,19 @@
       {
         id: 'surgical',
         title: 'Surgical Day (PADS)',
-        description: 'Operatory setup, flap, PADS positioning, drilling, and 1-stage vs 2-stage decision',
+        description: 'Step-by-step operatory flow: throat pack, Ø2.0 twist drill, intra-op PA, sequential drills by density, placement & final X-ray',
         custom: false,
         items: [
-          { id: 'sur1', text: 'Place throat pack / C-Sponge before handling small drivers, cover screws, or healing abutments', done: false },
-          { id: 'sur2', text: 'Raise full-thickness flap to visualize buccal/lingual bone housing, undercuts, and depth (flapless only if guided + abundant KT)', done: false },
-          { id: 'sur3', text: 'P (Position): Start in middle bucco-lingually (slightly lingual), align with central groove of adjacent teeth; ≥1.5 mm from tooth, ≥3 mm from implant', done: false },
-          { id: 'sur4', text: 'A (Angulation): 90° to bone / perpendicular to occlusal plane ("split the uprights"); verify with guide pin + intraoperative PA X-ray', done: false },
-          { id: 'sur5', text: 'Drill with copious sterile saline irrigation & sharp drills (avoid overheating >47°C for 1 min)', done: false },
-          { id: 'sur6', text: 'Drill true to planned length with Ø 2.0 mm twist drill (drill markings are true measurement; NobelParallel implants are 0.5 mm shorter than stated length — allows equacrestal to 0.5–1 mm subcrestal placement), then place guide pin / direction indicator and take PA radiograph', done: false },
-          { id: 'sur7', text: 'Follow NobelParallel CC TiUltra drill sequence by bone density: Precision Drill → Ø 2.0 mm Twist Drill → Twist Step Drills → Cortical Drill (mandatory in D1/D2–D3 medium/dense bone) → Screw Tap (mandatory in D1 dense bone)', done: false },
-          { id: 'sur8', text: 'D (Depth): Place crestal or 0.5–1 mm subcrestal (aim for 3 mm soft tissue thickness) and STOP at desired depth', done: false },
-          { id: 'sur9', text: 'S (Stability): Measure NobelParallel insertion torque (target 35–45 Ncm; DO NOT sink deeper to chase torque; NEVER exceed 45 Ncm)', done: false },
-          { id: 'sur10', text: 'Select Healing Abutment (≥35 Ncm + good KT/OH/compliance) OR Cover Screw (<20 Ncm, membrane used, or removable prosthesis pressure)', done: false },
-          { id: 'sur11', text: 'Take final Post-Op CBCT or PA radiograph to verify placement & anatomical clearance, and achieve tension-free primary closure', done: false }
+          { id: 'sur1', text: 'Place C-Sponge / Throat Pack before handling small drivers, cover screws, or healing abutments', done: false },
+          { id: 'sur2', text: 'Raise full-thickness flap (Envelope, H / Modified H, Triangular, or Trapezoidal) to visualize buccal/lingual bone & undercuts (flapless only if guided + ≥2 mm KT)', done: false },
+          { id: 'sur3', text: 'STEP 1 — Precision Drill (Optional): Mark PADS Position — middle of ridge (slightly lingual), central groove alignment, ≥1.5 mm from adjacent tooth, ≥3 mm between implants', done: false },
+          { id: 'sur4', text: 'STEP 2 — Ø 2.0 mm Twist Drill (#2): Drill to planned laser mark at 2000 rpm with copious cold sterile saline (<47°C, locked wrist, 1.5–2 mm pumping; NobelParallel implants are 0.5 mm shorter than stated length)', done: false },
+          { id: 'sur5', text: 'STEP 3 — TAKE INTRA-OP PA RADIOGRAPH: Seat Direction Indicator / guide pin in Ø 2.0 mm osteotomy and take PA radiograph to check angulation ("split the uprights"), root clearance, and ≥2 mm IAN / ≥1 mm sinus safety', done: false },
+          { id: 'sur6', text: 'STEP 4 — Next Drills in Sequence (by Implant Ø & Bone Density, 2000 rpm w/ cold saline): Ø3.75: #3 (D1 +#4) | Ø4.3: #3 → #5 | Ø5.0: #3 → #5 → #6 | Ø5.5: #3 → #5 → #7/#8 (skip/undersize final drill in D4 soft bone)', done: false },
+          { id: 'sur7', text: 'STEP 5 — Cortical Drill & Screw Tap (by Bone Density): Cortical Drill (2000 rpm) mandatory in D1 & D2–D3 thick cortex; Screw Tap (25 rpm) mandatory in D1 dense bone so torque stays ≤45 Ncm', done: false },
+          { id: 'sur8', text: 'STEP 6 — Place Implant (25 rpm, Depth & Stability): Align black hex indicator parallel to buccal wall; seat crestal to 0.5–1 mm subcrestal and STOP (target 35–45 Ncm; DO NOT chase torque; NEVER >45 Ncm on NobelParallel)', done: false },
+          { id: 'sur9', text: 'STEP 7 — 1-Stage vs 2-Stage: Healing Abutment (≥35 Ncm + good KT/OH/compliance) OR Cover Screw (<20 Ncm, D3/D4, graft/membrane, sinus lift, or removable prosthesis pressure)', done: false },
+          { id: 'sur10', text: 'STEP 8 — TAKE FINAL POST-OP PA / CBCT & REMOVE THROAT PACK: Verify implant seating & anatomical clearance, remove C-Sponge / throat pack, verify sponge count, and close tension-free', done: false }
         ]
       },
       {
@@ -1560,27 +1559,26 @@
         title: 'NobelParallel™ CC TiUltra™ Surgical & Torque Protocol',
         category: 'Surgical',
         lines: [
-          'Platforms & Diameters: NP (Ø 3.75 mm), RP (Ø 4.3 mm & Ø 5.0 mm), WP (Ø 5.5 mm); Lengths 7, 8.5, 10, 11.5, 13, 15, 18 mm (WP up to 15 mm).',
-          'Surface & Connection: Grade 4 titanium with TiUltra™ ultra-hydrophilic multi-zone anodized surface + internal Conical Connection (CC).',
-          'PureSet™ Drill Chart (2000 rpm): Ø3.75 Soft 2(3) | Med 2-3-C-(S) | Dense 2-3-4-C-S; Ø4.3 Soft 2-3-(5) | Med 2-3-5-C-(S) | Dense 2-3-5-C-S; Ø5.0 Soft 2-3-5-(6) | Med 2-3-5-6-C-(S) | Dense 2-3-5-6-C-S; Ø5.5 Soft 2-3-5-7-(8) | Med 2-3-5-8-C-(S) | Dense 2-3-5-8-C-S (C=Cortical, S=Screw Tap).',
-          'Depth & Radiographs: Twist/step drill markings are true measurement (implants are 0.5 mm shorter than stated). Take PA radiograph after Ø2.0 mm twist drill with Direction Indicator, and final Post-Op CBCT or PA.',
-          'Cortical Drill & Screw Tap: Cortical drill mandatory in dense bone/thick cortex; Screw Tap (25 rpm) mandatory in D1 dense bone.',
-          'Implant Placement (25 rpm): Align black hex indicator on driver parallel to buccal wall. Target 35–45 Ncm; NEVER exceed 45 Ncm.',
-          'Restorative Torque: 35 Ncm for NP, RP, and WP straight abutments (15 Ncm for angled multi-unit / prosthetic screws).'
+          'Platforms & Diameters: NP (Ø 3.75 mm), RP (Ø 4.3 mm & Ø 5.0 mm), WP (Ø 5.5 mm); Lengths 7, 8.5, 10, 11.5, 13, 15, 18 mm (WP up to 15 mm). Grade 4 TiUltra™ anodized surface + Conical Connection.',
+          'STEP 1 — Precision Drill (Optional): Mark prosthetically ideal crestal entry point (PADS Position).',
+          'STEP 2 — Ø 2.0 mm Twist Drill (#2, 2000 rpm w/ cold saline): Drill to planned laser mark — twist/step drill markings are true measurement (NobelParallel implants are 0.5 mm shorter than stated length, p. 134).',
+          'STEP 3 — TAKE INTRA-OP PA RADIOGRAPH: Seat Direction Indicator in Ø 2.0 mm osteotomy & verify angulation, root clearance, and nerve/sinus safety BEFORE widening.',
+          'STEP 4 — Next Drills in Sequence (by Ø & Bone Density, 2000 rpm): Ø3.75 Soft (3) | Med 3 | Dense 3→4; Ø4.3 Soft 3→(5) | Med/Dense 3→5; Ø5.0 Soft 3→5→(6) | Med/Dense 3→5→6; Ø5.5 Soft 3→5→7→(8) | Med/Dense 3→5→8.',
+          'STEP 5 — Cortical Drill & Screw Tap: Cortical Drill (2000 rpm) mandatory in D1 & D2–D3 thick cortex; Screw Tap (25 rpm) mandatory in D1 dense bone so torque stays ≤45 Ncm.',
+          'STEP 6 — Implant Placement (25 rpm) & Final X-Ray: Align black hex indicator parallel to buccal wall. Target 35–45 Ncm (NEVER >45 Ncm). Take final Post-Op PA or CBCT; restorative torque 35 Ncm straight / 15 Ncm angled.'
         ]
       },
       {
         id: 'p_pads',
-        title: 'PADS Surgical Principles & Drilling',
+        title: 'PADS Surgical Principles & Step-by-Step Drilling',
         category: 'Surgical',
         lines: [
-          'P (Position): Middle of ridge bucco-lingually (slightly lingual); align with adjacent central grooves; ≥1.5–2 mm from natural tooth, ≥3 mm between implants.',
-          'A (Angulation) & Radiographs: 90° to bone / perpendicular to occlusal plane ("splitting the uprights"); take a PA radiograph after the 2.0 mm twist drill (with guide pin/direction indicator) and a final Post-Op CBCT or PA after placement.',
-          'D (Depth): Equacrestal to 0.5–1 mm subcrestal (3 mm ideal soft tissue thickness). Drill true to length (twist/step drill markings are true measurement; implants are 0.5 mm shorter than stated length). STOP at desired depth.',
-          'S (Stability): Target ~35 Ncm. Do NOT keep sinking implant to chase torque. Max 45 Ncm on Nobel Parallel implants.',
-          'Hard Bone (D1): Drill up to similar width of implant (consider tap/countersink).',
-          'Medium Bone (D2–D3): Drill ~0.7 mm narrower than implant.',
-          'Soft Bone (D4): Drill ~1.0 mm narrower than implant.'
+          'STEP 1 — P (Position / Precision Drill): Middle of ridge bucco-lingually (slightly lingual); align with adjacent central grooves; ≥1.5–2 mm from natural tooth, ≥3 mm between implants.',
+          'STEP 2 — Ø 2.0 mm Twist Drill (#2): Drill to planned laser depth mark at 2000 rpm w/ copious cold sterile saline (<47°C for 1 min prevents necrosis), locked wrist, 1.5–2 mm pumping. (NobelParallel implants are 0.5 mm shorter than stated length, p. 134.)',
+          'STEP 3 — A (Angulation / TAKE INTRA-OP PA RADIOGRAPH): Seat Direction Indicator / guide pin after the Ø 2.0 mm twist drill and take a PA radiograph to confirm 90° angulation ("splitting the uprights") and anatomical clearance.',
+          'STEP 4 — Next Drills by Implant Ø & Bone Density: Hard Bone (D1): full width + Cortical Drill + Screw Tap (25 rpm); Medium Bone (D2–D3): sequential step drills (~0.7 mm narrower) + Cortical Drill; Soft Bone (D4): undersize final step drill (~1.0 mm narrower) for stability.',
+          'STEP 5 — D (Depth) & S (Stability): Seat equacrestal to 0.5–1 mm subcrestal (3 mm ideal soft tissue thickness) and STOP. Target 35–45 Ncm (DO NOT chase torque; max 45 Ncm on NobelParallel). Take final Post-Op CBCT or PA.',
+          'STEP 6 — 1-Stage vs 2-Stage: 1-Stage Healing Abutment if ≥35 Ncm, good bone/KT/OH & no prosthesis pressure; 2-Stage Cover Screw if <20 Ncm, D3/D4, graft/membrane, sinus lift, smoker, or removable partial/flipper pressure.'
         ]
       },
       {
@@ -1757,9 +1755,27 @@
 
     function mergeMissingDefaultProtocols(existing) {
       if (!Array.isArray(existing) || !existing.length) return JSON.parse(JSON.stringify(DEFAULT_PROTOCOLS));
-      const ids = new Set(existing.map(p => p && p.id));
+      const updated = existing.map(p => {
+        if (p && (p.id === 'p_nobel' || p.id === 'p_pads') && !p.lines.some(line => String(line).startsWith('STEP 2 —'))) {
+          const fresh = DEFAULT_PROTOCOLS.find(d => d.id === p.id);
+          return fresh ? JSON.parse(JSON.stringify(fresh)) : p;
+        }
+        return p;
+      });
+      const ids = new Set(updated.map(p => p && p.id));
       const missing = DEFAULT_PROTOCOLS.filter(p => !ids.has(p.id));
-      return missing.length ? [...existing, ...JSON.parse(JSON.stringify(missing))] : existing;
+      return missing.length ? [...updated, ...JSON.parse(JSON.stringify(missing))] : updated;
+    }
+
+    function upgradeDefaultChecklists(existing) {
+      if (!Array.isArray(existing) || !existing.length) return JSON.parse(JSON.stringify(DEFAULT_CHECKLISTS));
+      return existing.map(c => {
+        if (c && c.id === 'surgical' && !c.custom && Array.isArray(c.items) && !c.items.some(i => String(i.text || '').startsWith('STEP 2 —')) && !c.items.some(i => i.done)) {
+          const fresh = DEFAULT_CHECKLISTS.find(d => d.id === 'surgical');
+          return fresh ? JSON.parse(JSON.stringify(fresh)) : c;
+        }
+        return c;
+      });
     }
 
     function loadState() {
@@ -1770,7 +1786,7 @@
           return {
             ...DEFAULT_STATE,
             ...parsed,
-            checklists: Array.isArray(parsed.checklists) && parsed.checklists.length ? parsed.checklists : DEFAULT_CHECKLISTS,
+            checklists: upgradeDefaultChecklists(parsed.checklists),
             protocols: mergeMissingDefaultProtocols(parsed.protocols),
             caseLogs: Array.isArray(parsed.caseLogs) ? parsed.caseLogs : [],
             messages: Array.isArray(parsed.messages) && parsed.messages.length ? parsed.messages : DEFAULT_STATE.messages
@@ -3015,6 +3031,62 @@
       return `${plat} Ø ${diameter} × ${length} mm`;
     }
 
+    function buildNobelDrillChecklistSteps(diameter, length, density, trueLen) {
+      const d = parseFloat(diameter) || 4.3;
+      const l = String(length || '10.0');
+      const isSoft = density === 'D4';
+      const isDense = density === 'D1';
+      const steps = [
+        `STEP 1 — Precision Drill (Optional Crestal Start): Mark ideal prosthetic entry point (PADS Position — middle of ridge, ≥1.5 mm from adjacent roots, ≥3 mm between implants)`,
+        `STEP 2 — Ø 2.0 mm Twist Drill (#2): Drill to ${l} mm laser mark (2000 rpm, cold sterile saline <47°C, locked wrist, 1.5–2 mm pumping; NobelParallel ${l} mm implant = ${trueLen} mm true length)`,
+        `STEP 3 — TAKE INTRA-OP PA RADIOGRAPH: Seat Direction Indicator in Ø 2.0 mm osteotomy & take PA radiograph to verify angulation ("split the uprights"), root clearance (≥1.5 mm), and nerve/sinus safety (≥2 mm IAN / ≥1 mm sinus)`
+      ];
+      let n = 4;
+      const add = txt => { steps.push(`STEP ${n} — ${txt}`); n++; };
+
+      if (d <= 3.75) {
+        if (isSoft) {
+          add(`Ø 2.4/2.8 mm Twist Step Drill (#3, OPTIONAL in D4 soft bone): Consider stopping at Ø 2.0 mm or partial depth to maximize primary stability`);
+        } else {
+          add(`Ø 2.4/2.8 mm Twist Step Drill (#3) to ${l} mm (2000 rpm, cold saline)`);
+          if (isDense) add(`Ø 2.8/3.2 mm Twist Step Drill (#4) to ${l} mm (2000 rpm, cold saline — D1 dense bone)`);
+          add(`Cortical Drill Ø 3.75 mm (2000 rpm — ${isDense ? 'MANDATORY in D1 dense bone' : 'prevents crestal compression in medium/dense cortex'})`);
+          add(`Screw Tap Ø 3.75 mm (25 rpm — ${isDense ? 'MANDATORY in D1 dense bone' : 'OPTIONAL in ' + density + ' if dense cortex'} so torque stays ≤45 Ncm)`);
+        }
+      } else if (d <= 4.3) {
+        add(`Ø 2.4/2.8 mm Twist Step Drill (#3) to ${l} mm (2000 rpm, cold saline)`);
+        if (isSoft) {
+          add(`Ø 3.2/3.6 mm Twist Step Drill (#5, OPTIONAL in D4 soft bone): Consider skipping/undersizing to maximize primary stability`);
+        } else {
+          add(`Ø 3.2/3.6 mm Twist Step Drill (#5) to ${l} mm (2000 rpm, cold saline)`);
+          add(`Cortical Drill Ø 4.3 mm (2000 rpm — ${isDense ? 'MANDATORY in D1 dense bone' : 'prevents crestal compression'})`);
+          add(`Screw Tap Ø 4.3 mm (25 rpm — ${isDense ? 'MANDATORY in D1 dense bone' : 'OPTIONAL in ' + density + ' if thick cortex'} so torque stays ≤45 Ncm)`);
+        }
+      } else if (d <= 5.0) {
+        add(`Ø 2.4/2.8 mm Twist Step Drill (#3) to ${l} mm (2000 rpm, cold saline)`);
+        add(`Ø 3.2/3.6 mm Twist Step Drill (#5) to ${l} mm (2000 rpm, cold saline)`);
+        if (isSoft) {
+          add(`Ø 3.8/4.2 mm Twist Step Drill (#6, OPTIONAL in D4 soft bone): Consider skipping/undersizing to maximize primary stability`);
+        } else {
+          add(`Ø 3.8/4.2 mm Twist Step Drill (#6) to ${l} mm (2000 rpm, cold saline)`);
+          add(`Cortical Drill Ø 5.0 mm (2000 rpm — ${isDense ? 'MANDATORY in D1 dense bone' : 'prevents crestal compression'})`);
+          add(`Screw Tap Ø 5.0 mm (25 rpm — ${isDense ? 'MANDATORY in D1 dense bone' : 'OPTIONAL in ' + density + ' if thick cortex'} so torque stays ≤45 Ncm)`);
+        }
+      } else {
+        add(`Ø 2.4/2.8 mm Twist Step Drill (#3) to ${l} mm (2000 rpm, cold saline)`);
+        add(`Ø 3.2/3.6 mm Twist Step Drill (#5) to ${l} mm (2000 rpm, cold saline)`);
+        if (isSoft) {
+          add(`Ø 4.2/4.6 mm Twist Step Drill (#7) to ${l} mm (2000 rpm, cold saline)`);
+          add(`Ø 4.2/5.0 mm Twist Step Drill (#8, OPTIONAL in D4 soft bone): Consider skipping/undersizing for primary stability`);
+        } else {
+          add(`Ø 4.2/5.0 mm Twist Step Drill (#8) to ${l} mm (2000 rpm, cold saline)`);
+          add(`Cortical Drill Ø 5.5 mm (2000 rpm — ${isDense ? 'MANDATORY in D1 dense bone' : 'prevents crestal compression'})`);
+          add(`Screw Tap Ø 5.5 mm (25 rpm — ${isDense ? 'MANDATORY in D1 dense bone' : 'OPTIONAL in ' + density + ' if thick cortex'} so torque stays ≤45 Ncm)`);
+        }
+      }
+      return steps;
+    }
+
     function buildCaseProfilePlan(p) {
       const d = parseFloat(p.diameter) || 4.3;
       const l = parseFloat(p.length) || 10.0;
@@ -3144,15 +3216,15 @@
       const preopSummary = `${mischTier} | Antibiotic: ${preopAbx} | Pre-Op Prep: ${rinsePre}${p.risks.anticoag ? ' | Verify blood thinner / DOAC holiday.' : ''}`;
       const postopSummary = `Post-Op Abx: ${postopAbx} | Steroid: ${steroidNote} | ${painNote} | Post-Op Rinse: ${rinsePost} | Follow-Up: ${followUpTiming}`;
 
-      // Tailored Surgical Checklist Steps
+      // Tailored Surgical Checklist Steps (explicit sequential drill + intra-op radiograph order)
+      const drillChecklistSteps = buildNobelDrillChecklistSteps(p.diameter, p.length, p.density, trueLen);
       const checklistSteps = [
         `Pre-Op Medical & Consent Check (${p.asa}${pcn ? ' • PCN ALLERGY — NO CLINDAMYCIN' : ''}): Review med history${medAlerts.length ? ' — ALERTS: ' + medAlerts.join('; ') : ''}; verify signed informed consent & baseline vitals`,
         `Pre-Op Meds & Antimicrobial Rinse: Confirm patient took pre-op regimen (${preopAbx}) and rinse with 0.12% Peridex (CHX) immediately prior to surgery`,
         `Operatory Inventory Check: Confirm Primary Implant (NobelParallel CC ${platform} Ø ${p.diameter} × ${p.length} mm) AND Rescue Implant (${p.rescue}) are physically in the room${hasGraft ? ' + ' + graftLabels[p.graft] + ' kit' : ''}${hasSinus ? ' + ' + sinusLabels[p.sinus] + ' kit' : ''}`,
         `Airway Protection: Place C-Sponge / Throat Pack securely before opening surgical kit or starting osteotomy`,
         `Flap Design & Access (${flapLabels[p.flap]}): Raise atraumatic flap for full ridge visibility & irrigation${needsSteroid ? ' (plan post-surgical steroid for releasing flap/lateral window)' : ''}`,
-        `PADS Osteotomy & NobelParallel Drill Sequence (${p.density}): ${drillSeq} — 2000 rpm, cold sterile saline (<47°C), locked wrist, pumping 1.5–2 mm increments. Nobel p. 134: laser drill marks are true depth (NobelParallel ${p.length} mm implant measures ${trueLen} mm)`,
-        `INTRA-OP RADIOGRAPH (Mandatory): Place Direction Indicator after Ø 2.0 mm Twist Drill and take Intra-Op PA Radiograph to verify angulation, root clearance (≥1.5 mm), and nerve/sinus safety (≥2 mm IAN / ≥1 mm sinus)`,
+        ...drillChecklistSteps,
         ...(hasSinus ? [`Sinus Elevation (${sinusLabels[p.sinus]}): Verify membrane integrity (Valsalva/visual) and document graft material; follow sinus precautions`] : []),
         ...(hasGraft ? [`Bone Grafting (${graftLabels[p.graft]}): Do NOT mix antibiotics into bone graft (lowers pH). Verify 3-fold membrane role (cell exclusion, containment, bacterial barrier)${p.graft === 'gbr_nonresorb' ? ' — schedule 3–6 wk non-resorbable membrane removal!' : ''}`] : []),
         `Implant Placement & Torque: Insert at 25 rpm, align black hex indicator parallel to buccal wall, target 35–45 Ncm (NEVER exceed 45 Ncm on NobelParallel CC); switch to rescue (${p.rescue}) if stability <20 Ncm`,
@@ -4358,7 +4430,7 @@
               }
               const d = snap.data();
               suppressRemoteSave = true;
-              if (Array.isArray(d.checklists) && d.checklists.length) state.checklists = d.checklists;
+              if (Array.isArray(d.checklists) && d.checklists.length) state.checklists = upgradeDefaultChecklists(d.checklists);
               if (Array.isArray(d.protocols) && d.protocols.length) state.protocols = mergeMissingDefaultProtocols(d.protocols);
               if (Array.isArray(d.caseLogs)) state.caseLogs = d.caseLogs;
               if (d.caseParams !== undefined) state.caseParams = d.caseParams;
