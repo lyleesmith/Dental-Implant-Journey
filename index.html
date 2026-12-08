@@ -629,9 +629,15 @@
                   class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-700 mb-1">Surgery Date</label>
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <label for="case-date" class="block text-xs font-medium text-slate-700">Surgery Date</label>
+                  <label class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 cursor-pointer">
+                    <input id="case-date-tbd" type="checkbox" class="rounded border-slate-300 text-teal-600" />
+                    <span>Not yet scheduled</span>
+                  </label>
+                </div>
                 <input id="case-date" type="date"
-                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500" />
+                  class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-teal-500 disabled:bg-slate-100 disabled:text-slate-400" />
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Tooth / Site # *</label>
@@ -3571,7 +3577,7 @@
           const isPlanned = (l.stage || '').startsWith('Planned');
           document.getElementById('modal-caselog-title').textContent = isPlanned ? 'Record Surgical Outcome' : 'Edit Surgical Outcome';
           document.getElementById('cl-edit-id').value = l.id;
-          document.getElementById('cl-date').value = l.date || '';
+          document.getElementById('cl-date').value = (l.date && /^\d{4}-\d{2}-\d{2}$/.test(l.date)) ? l.date : new Date().toISOString().slice(0, 10);
           document.getElementById('cl-site').value = l.site || '';
           document.getElementById('cl-outcome').value = l.outcome || 'matched';
           document.getElementById('cl-diameter').value = l.diameter || '4.3';
@@ -3721,6 +3727,16 @@
       });
     });
 
+    function syncCaseDateTbdUi() {
+      const tbd = document.getElementById('case-date-tbd').checked;
+      const dateEl = document.getElementById('case-date');
+      dateEl.disabled = tbd;
+      if (tbd) dateEl.value = '';
+      else if (!dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+    }
+
+    document.getElementById('case-date-tbd').addEventListener('change', syncCaseDateTbdUi);
+
     function openCaseProfileModal(editLogId = '') {
       const form = document.getElementById('form-case-setup');
       form.reset();
@@ -3733,8 +3749,11 @@
       const logEntry = editLogId ? (state.caseLogs || []).find(x => x.id === editLogId) : null;
 
       if (prof) {
+        const isTbd = Boolean(logEntry && logEntry.date === 'Not yet scheduled');
         document.getElementById('case-patient').value = prof.patientLabel || '';
-        document.getElementById('case-date').value = (logEntry && logEntry.date) || new Date().toISOString().slice(0, 10);
+        document.getElementById('case-date-tbd').checked = isTbd;
+        document.getElementById('case-date').value = isTbd ? '' : ((logEntry && /^\d{4}-\d{2}-\d{2}$/.test(logEntry.date || '')) ? logEntry.date : new Date().toISOString().slice(0, 10));
+        syncCaseDateTbdUi();
         document.getElementById('case-site').value = prof.site || '';
         document.getElementById('case-region').value = prof.region || 'post_mand';
         const rec = suggestRescueSpec(prof.diameter, prof.length);
@@ -3761,7 +3780,9 @@
         document.getElementById('case-med-notes').value = prof.medNotes || '';
         document.getElementById('case-gen-checklist').checked = true;
       } else {
+        document.getElementById('case-date-tbd').checked = false;
         document.getElementById('case-date').value = new Date().toISOString().slice(0, 10);
+        syncCaseDateTbdUi();
         const baseD = (state.caseParams && state.caseParams.diameter) || '4.3';
         const baseL = (state.caseParams && state.caseParams.length) || '10.0';
         const rec = suggestRescueSpec(baseD, baseL);
@@ -3799,7 +3820,8 @@
       e.preventDefault();
       const editId = document.getElementById('case-edit-id').value;
       const patientLabel = document.getElementById('case-patient').value.trim();
-      const date = document.getElementById('case-date').value || new Date().toISOString().slice(0, 10);
+      const isDateTbd = document.getElementById('case-date-tbd').checked;
+      const date = isDateTbd ? 'Not yet scheduled' : (document.getElementById('case-date').value || 'Not yet scheduled');
       const rawSite = document.getElementById('case-site').value.trim() || '#19';
       const siteDisplay = patientLabel ? `${rawSite} (${patientLabel})`.slice(0, 95) : rawSite.slice(0, 95);
       const diameter = document.getElementById('case-diameter').value;
